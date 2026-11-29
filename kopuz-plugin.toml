@@ -6,9 +6,11 @@ description = "Music by sound from your AudioMuse-AI server: radio, search by de
 
 [permissions]
 network = ["$server"]
+library = "read"
 
 [integration]
 server = "url"
+provides = ["radio"]
 
 [[integration.field]]
 key = "url"

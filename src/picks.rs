@@ -1,0 +1,70 @@
+//! From AudioMuse-AI's song ids to the songs the library holds.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::host::{Host, Track};
+
+/// Ids by summed closeness of their hits (id, distance), closest first, those in
+/// `leave_out` dropped. An id that came first wins a tie.
+pub fn rank(hits: &[(String, f32)], leave_out: &HashSet<&str>) -> Vec<String> {
+    let mut at: HashMap<&str, usize> = HashMap::new();
+    let mut scored: Vec<(&str, f32)> = Vec::new();
+    for (id, distance) in hits {
+        if leave_out.contains(id.as_str()) {
+            continue;
+        }
+
+        let index = *at.entry(id).or_insert_with(|| {
+            scored.push((id, 0.));
+            scored.len() - 1
+        });
+        scored[index].1 += 1. / (1. + distance.max(0.));
+    }
+    scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+
+    scored.into_iter().map(|(id, _)| id.to_string()).collect()
+}
+
+/// The library's songs among `ids`, in AudioMuse-AI's order.
+pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, String> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    host.tracks(ids)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hits(values: &[(&str, f32)]) -> Vec<(String, f32)> {
+        values
+            .iter()
+            .map(|(id, distance)| (id.to_string(), *distance))
+            .collect()
+    }
+
+    #[test]
+    fn songs_rank_by_summed_closeness_and_leave_out_their_own() {
+        let found = hits(&[
+            ("own", 0.0),
+            ("far", 0.9),
+            ("near", 0.1),
+            ("many", 0.5),
+            ("many", 0.5),
+            ("many", 0.5),
+        ]);
+
+        let ranked = rank(&found, &HashSet::from(["own"]));
+
+        // three middling hits (3 / 1.5) beat one near hit (1 / 1.1)
+        assert_eq!(ranked, ["many", "near", "far"]);
+    }
+
+    #[test]
+    fn equal_songs_keep_the_order_they_came_in() {
+        let ranked = rank(&hits(&[("b", 0.2), ("a", 0.2)]), &HashSet::new());
+        assert_eq!(ranked, ["b", "a"]);
+    }
+}

@@ -17,11 +17,13 @@
 
 mod audiomuse;
 mod host;
+mod picks;
+mod radio;
 #[cfg(test)]
 mod testing;
 
 use kopuz_plugin_sdk::SourceError;
-use kopuz_plugin_sdk::integration::{Integration, Settings};
+use kopuz_plugin_sdk::integration::{Integration, Settings, Song};
 
 use audiomuse::{AudioMuse, Error};
 use host::Wasm;
@@ -57,6 +59,10 @@ impl Integration for Plugin {
             }
             Err(error) => Err(SourceError::Backend(error.to_string())),
         }
+    }
+
+    fn radio(&self, seed: Song, recent: Vec<String>) -> Result<Vec<String>, String> {
+        radio::radio(&Wasm, &self.muse()?, &seed.key, &recent)
     }
 }
 
