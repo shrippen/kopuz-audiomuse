@@ -1,12 +1,10 @@
 //! The manifest's actions: music by description, your sound, sound-alikes.
 
-use std::collections::HashSet;
-
 use kopuz_plugin_sdk::integration::ActionTarget;
 
 use crate::audiomuse::{ACTION_SAMPLES, AudioMuse, Wait};
 use crate::host::Host;
-use crate::picks::{in_library, neighbours, rank, sample};
+use crate::picks::{in_library, sound_alikes};
 
 pub const DESCRIBE: &str = "describe";
 pub const SOUND: &str = "sound";
@@ -16,8 +14,6 @@ pub const ALIKES: &str = "alikes";
 const DESCRIBE_LIMIT: usize = 50;
 /// Songs a listening-profile pick asks for.
 const FINGERPRINT_COUNT: usize = 50;
-/// Sound-alikes queued.
-const ALIKES_COUNT: usize = 50;
 
 fn songs(count: usize) -> String {
     match count {
@@ -86,10 +82,7 @@ fn alikes<H: Host>(host: &H, muse: &AudioMuse<H>, target: &ActionTarget) -> Resu
         return Err("There are no songs to match.".to_string());
     }
 
-    let hits = neighbours(muse, &sample(&own, ACTION_SAMPLES), Wait::Action)?;
-    let leave_out: HashSet<&str> = own.iter().map(String::as_str).collect();
-    let mut ids = rank(&hits, &leave_out);
-    ids.truncate(ALIKES_COUNT);
+    let ids = sound_alikes(muse, &own, ACTION_SAMPLES, Wait::Action)?;
     if ids.is_empty() {
         return Err("AudioMuse-AI has not analysed these songs yet.".to_string());
     }

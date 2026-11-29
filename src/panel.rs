@@ -8,12 +8,11 @@ use crate::actions::ALIKES;
 use crate::audiomuse::{AudioMuse, PANEL_SAMPLES, Score, Wait};
 use crate::blurb::blurb;
 use crate::host::{Host, Track};
-use crate::picks::{in_library, neighbours, rank, sample};
+use crate::picks::{in_library, sample, sound_alikes};
 
 pub const SOUNDS_LIKE: &str = "sounds-like";
 
-/// Sound-alikes looked up; the list shows the first few, the artists come from all.
-const LOOKED_UP: usize = 50;
+/// The list shows the first few sound-alikes, the artists come from all.
 const SHOWN_TRACKS: usize = 10;
 const SHOWN_ARTISTS: usize = 5;
 const BUTTON: &str = "Play sound-alikes";
@@ -70,10 +69,7 @@ pub fn render<H: Host>(
         return Ok(Vec::new());
     }
 
-    let hits = neighbours(muse, &sampled, Wait::Panel)?;
-    let leave_out: HashSet<&str> = own_keys.iter().map(String::as_str).collect();
-    let mut ranked = rank(&hits, &leave_out);
-    ranked.truncate(LOOKED_UP);
+    let ranked = sound_alikes(muse, &own_keys, PANEL_SAMPLES, Wait::Panel)?;
     let alike = in_library(host, &ranked)?;
 
     let (tags, moods) = blurb(&scores);

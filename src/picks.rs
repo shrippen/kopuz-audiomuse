@@ -7,6 +7,8 @@ use crate::host::{Host, Track};
 
 /// Neighbours asked for per sampled song.
 const SIMILAR_PER_TRACK: usize = 20;
+/// Sound-alikes kept.
+const SOUND_ALIKES: usize = 50;
 
 /// `count` items spread evenly over `items`, all of them when there are no more than that.
 pub fn sample<T: Clone>(items: &[T], count: usize) -> Vec<T> {
@@ -50,7 +52,7 @@ pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, Strin
 }
 
 /// What AudioMuse-AI hears as close to each of `seeds`: (id, distance).
-pub fn neighbours<H: Host>(
+fn neighbours<H: Host>(
     muse: &AudioMuse<H>,
     seeds: &[String],
     wait: Wait,
@@ -63,9 +65,26 @@ pub fn neighbours<H: Host>(
     Ok(found)
 }
 
+/// The ids that sound most like the songs `own`, closest first, `own` left out. Asks
+/// about `samples` of them.
+pub fn sound_alikes<H: Host>(
+    muse: &AudioMuse<H>,
+    own: &[String],
+    samples: usize,
+    wait: Wait,
+) -> Result<Vec<String>, Error> {
+    let hits = neighbours(muse, &sample(own, samples), wait)?;
+    let leave_out: HashSet<&str> = own.iter().map(String::as_str).collect();
+    let mut ids = rank(&hits, &leave_out);
+    ids.truncate(SOUND_ALIKES);
+
+    Ok(ids)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::testing::{Fake, SIMILAR_TRACKS, keys};
 
     fn hits(values: &[(&str, f32)]) -> Vec<(String, f32)> {
         values
@@ -102,5 +121,16 @@ mod tests {
     fn equal_songs_keep_the_order_they_came_in() {
         let ranked = rank(&hits(&[("b", 0.2), ("a", 0.2)]), &HashSet::new());
         assert_eq!(ranked, ["b", "a"]);
+    }
+
+    #[test]
+    fn sound_alikes_leave_out_the_songs_asked_about() {
+        let fake = Fake::new(&[]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
+        let muse = fake.muse();
+
+        let alikes = |own: &[&str]| sound_alikes(&muse, &keys(own), 4, Wait::Action);
+
+        assert_eq!(alikes(&["a1"]), Ok(keys(&["t1", "t2"])));
+        assert_eq!(alikes(&["a1", "t1"]), Ok(keys(&["t2"])));
     }
 }
