@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 — 2026-11-29
 
-- First version as a community plugin, out of the kopuz repository, where
-  it was part of the core.
+First release as a community plugin. AudioMuse-AI was part of kopuz's core
+and moves out, so kopuz keeps no AudioMuse-AI login of its own.
+
+### New
+
+- Radio: when the queue runs out, songs that sound like the last one play
+  next.
+- Find music by description and Play your sound, from the command palette.
+- Play sound-alikes from a track's, a selection's, an album's or an
+  artist's menu.
+- Sounds like on album and artist pages: genres, moods, similar artists and
+  songs.
+
+### Note
+
+- Needs kopuz with plugin API 0.2, in the nightlies from 2026-11-29 on.
