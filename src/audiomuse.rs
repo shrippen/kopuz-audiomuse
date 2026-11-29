@@ -303,15 +303,13 @@ impl<'a, H: Host> AudioMuse<'a, H> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Fake, TOKEN};
+    use crate::testing::{
+        CLAP_SEARCH, FINGERPRINT, Fake, HEALTH, SCORE, SCORE_SPARSE, SIMILAR_TRACKS, TOKEN,
+    };
 
     #[test]
     fn a_text_search_answer_gives_its_ids_in_order() {
-        let fake = Fake::new(&[]).route(
-            "/api/clap/search",
-            200,
-            include_str!("../tests/fixtures/clap-search.json"),
-        );
+        let fake = Fake::new(&[]).route("/api/clap/search", 200, CLAP_SEARCH);
 
         assert_eq!(
             fake.muse().describe("calm piano", 7),
@@ -330,11 +328,7 @@ mod tests {
 
     #[test]
     fn a_fingerprint_answer_gives_its_ids_in_order() {
-        let fake = Fake::new(&[]).route(
-            "/api/sonic_fingerprint/generate",
-            200,
-            include_str!("../tests/fixtures/sonic-fingerprint.json"),
-        );
+        let fake = Fake::new(&[]).route("/api/sonic_fingerprint/generate", 200, FINGERPRINT);
 
         assert_eq!(
             fake.muse().fingerprint(50),
@@ -345,11 +339,7 @@ mod tests {
 
     #[test]
     fn similar_tracks_come_with_their_distance_and_none_for_an_unanalysed_song() {
-        let fake = Fake::new(&[]).route(
-            "/api/similar_tracks",
-            200,
-            include_str!("../tests/fixtures/similar-tracks.json"),
-        );
+        let fake = Fake::new(&[]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         assert_eq!(
             fake.muse().similar_tracks("a b", 20, Wait::Radio),
             Ok(vec![("t1".into(), 0.12), ("t2".into(), 0.3)])
@@ -364,11 +354,7 @@ mod tests {
 
     #[test]
     fn a_score_splits_into_tags_and_moods_and_tolerates_nulls() {
-        let fake = Fake::new(&[]).route(
-            "/external/get_score",
-            200,
-            include_str!("../tests/fixtures/score.json"),
-        );
+        let fake = Fake::new(&[]).route("/external/get_score", 200, SCORE);
         let score = fake
             .muse()
             .score("a", Wait::Panel)
@@ -383,11 +369,7 @@ mod tests {
             [("danceable".to_string(), 0.59), ("sad".to_string(), 0.56)]
         );
 
-        let bare = Fake::new(&[]).route(
-            "/external/get_score",
-            200,
-            include_str!("../tests/fixtures/score-sparse.json"),
-        );
+        let bare = Fake::new(&[]).route("/external/get_score", 200, SCORE_SPARSE);
         assert_eq!(
             bare.muse().score("a", Wait::Panel),
             Ok(Some(Score::default()))
@@ -459,11 +441,7 @@ mod tests {
 
     #[test]
     fn the_check_needs_health_and_a_token_the_server_takes() {
-        let healthy = Fake::new(&[]).route(
-            "/api/health",
-            200,
-            include_str!("../tests/fixtures/health.json"),
-        );
+        let healthy = Fake::new(&[]).route("/api/health", 200, HEALTH);
         assert_eq!(healthy.muse().check(), Ok(()));
 
         let wrong_token =
