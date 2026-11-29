@@ -10,6 +10,8 @@ mod audiomuse;
 mod host;
 #[cfg(test)]
 mod limits;
+#[cfg(test)]
+mod manifest;
 mod panel;
 mod picks;
 mod radio;

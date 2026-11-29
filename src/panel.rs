@@ -205,4 +205,15 @@ mod tests {
         );
         assert!(render(&fake, &muse, "nope", PanelTarget::Album("album".into())).is_err());
     }
+
+    #[test]
+    fn the_button_carries_the_label_of_the_action_it_runs() {
+        use crate::manifest::{ACTION_TABLE, values};
+
+        let ids = values(ACTION_TABLE, "id");
+        let labels = values(ACTION_TABLE, "label");
+        let at = ids.iter().position(|id| id == ALIKES).expect("action");
+
+        assert_eq!(labels[at], BUTTON);
+    }
 }
