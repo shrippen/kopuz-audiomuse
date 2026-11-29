@@ -189,6 +189,32 @@ mod tests {
     }
 
     #[test]
+    fn the_songs_described_are_the_songs_whose_alikes_are_shown() {
+        let album = ["b1", "b2", "b3", "b4", "b5", "b6", "b7", "b8"];
+        let fake = Fake::new(&album)
+            .album("big", &album)
+            .route("/external/get_score", 200, SCORE_MOODS)
+            .route("/api/similar_tracks", 200, SIMILAR_TRACKS);
+        let muse = fake.muse();
+
+        render(&fake, &muse, SOUNDS_LIKE, PanelTarget::Album("big".into())).expect("blocks");
+
+        // Which songs each kind of request asked about, e.g. ["b1", "b5"].
+        let asked = |path: &str, key: &str| -> Vec<String> {
+            fake.sent()
+                .iter()
+                .filter(|request| request.url.ends_with(path))
+                .flat_map(|request| request.query.iter())
+                .filter(|(name, _)| name == key)
+                .map(|(_, value)| value.clone())
+                .collect()
+        };
+        let described = asked("/external/get_score", "id");
+        assert!(!described.is_empty());
+        assert_eq!(described, asked("/api/similar_tracks", "item_id"));
+    }
+
+    #[test]
     fn the_track_tab_and_an_unknown_panel_are_not_ours() {
         let fake = known();
         let muse = fake.muse();
