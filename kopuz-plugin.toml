@@ -1,0 +1,24 @@
+id = "audiomuse"
+name = "AudioMuse-AI"
+version = "0.1.0"
+api = "0.2"
+description = "Music by sound from your AudioMuse-AI server: radio, search by description, your sound and what albums and artists sound like."
+
+[permissions]
+network = ["$server"]
+
+[integration]
+server = "url"
+
+[[integration.field]]
+key = "url"
+label = "Address"
+kind = "url"
+placeholder = "http://audiomuse.local:8000"
+required = true
+
+[[integration.field]]
+key = "token"
+label = "API token"
+kind = "secret"
+help = "Sent as a bearer token, for a server that asks for one."
