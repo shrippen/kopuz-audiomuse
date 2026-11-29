@@ -1,0 +1,3 @@
+{"count":2,"query":"calm piano","results":[
+ {"item_id":"b2","title":"Two","author":"Ada","album":"X","similarity":0.9,"mood_vector":"a:0.1","other_features":"f"},
+ {"item_id":"a1","title":"One","author":"Bo","album":"Y","similarity":0.8}]}

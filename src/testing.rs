@@ -1,0 +1,138 @@
+//! A host that answers from tables, for the tests.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use crate::audiomuse::AudioMuse;
+use crate::host::{Failure, Host, Reply, Request, Track};
+
+const BASE: &str = "http://muse.test";
+pub const TOKEN: &str = "secret-token";
+
+pub fn keys(keys: &[&str]) -> Vec<String> {
+    keys.iter().map(|key| key.to_string()).collect()
+}
+
+pub struct Fake {
+    library: Vec<Track>,
+    /// Path to status and body; a path not listed is a 404.
+    routes: HashMap<String, (u16, String)>,
+    albums: HashMap<String, Vec<String>>,
+    artists: HashMap<String, Vec<String>>,
+    down: bool,
+    slow: bool,
+    sent: RefCell<Vec<Request>>,
+    played: RefCell<Vec<Vec<String>>>,
+}
+
+impl Fake {
+    pub fn new(library: &[&str]) -> Self {
+        Self {
+            library: library
+                .iter()
+                .map(|key| Track {
+                    key: key.to_string(),
+                    artist: String::new(),
+                })
+                .collect(),
+            routes: HashMap::new(),
+            albums: HashMap::new(),
+            artists: HashMap::new(),
+            down: false,
+            slow: false,
+            sent: RefCell::default(),
+            played: RefCell::default(),
+        }
+    }
+
+    pub fn artist(mut self, key: &str, artist: &str) -> Self {
+        for track in self.library.iter_mut().filter(|track| track.key == key) {
+            track.artist = artist.to_string();
+        }
+        self
+    }
+
+    pub fn route(mut self, path: &str, status: u16, body: &str) -> Self {
+        self.routes
+            .insert(path.to_string(), (status, body.to_string()));
+        self
+    }
+
+    pub fn album(mut self, id: &str, tracks: &[&str]) -> Self {
+        self.albums.insert(id.to_string(), keys(tracks));
+        self
+    }
+
+    pub fn artist_of(mut self, artist: &str, tracks: &[&str]) -> Self {
+        self.artists.insert(artist.to_string(), keys(tracks));
+        self
+    }
+
+    /// No request gets an answer.
+    pub fn down(mut self) -> Self {
+        self.down = true;
+        self
+    }
+
+    /// Every request waits past its timeout.
+    pub fn slow(mut self) -> Self {
+        self.slow = true;
+        self
+    }
+
+    pub fn muse(&self) -> AudioMuse<'_, Self> {
+        AudioMuse::new(self, BASE, TOKEN).expect("a valid address")
+    }
+
+    pub fn sent(&self) -> Vec<Request> {
+        self.sent.borrow().clone()
+    }
+
+    pub fn played(&self) -> Vec<Vec<String>> {
+        self.played.borrow().clone()
+    }
+}
+
+impl Host for Fake {
+    fn send(&self, request: &Request) -> Result<Reply, Failure> {
+        self.sent.borrow_mut().push(request.clone());
+        if self.down {
+            return Err(Failure::Unreachable);
+        }
+        if self.slow {
+            return Err(Failure::TimedOut);
+        }
+
+        let path = request.url.strip_prefix(BASE).unwrap_or_default();
+        let (status, body) = self
+            .routes
+            .get(path)
+            .cloned()
+            .unwrap_or((404, "<html></html>".to_string()));
+        Ok(Reply {
+            status,
+            body: body.into_bytes(),
+        })
+    }
+
+    fn tracks(&self, keys: &[String]) -> Result<Vec<Track>, String> {
+        Ok(keys
+            .iter()
+            .filter_map(|key| self.library.iter().find(|track| track.key == *key))
+            .cloned()
+            .collect())
+    }
+
+    fn album_tracks(&self, album_id: &str) -> Result<Vec<Track>, String> {
+        self.tracks(self.albums.get(album_id).map_or(&[][..], Vec::as_slice))
+    }
+
+    fn artist_tracks(&self, artist_key: &str) -> Result<Vec<Track>, String> {
+        self.tracks(self.artists.get(artist_key).map_or(&[][..], Vec::as_slice))
+    }
+
+    fn play(&self, keys: &[String]) -> Result<(), String> {
+        self.played.borrow_mut().push(keys.to_vec());
+        Ok(())
+    }
+}

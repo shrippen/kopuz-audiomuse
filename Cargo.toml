@@ -1,0 +1,40 @@
+[workspace]
+members = ["."]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.95.0"
+license = "EUPL-1.2"
+
+[workspace.lints.clippy]
+print_stdout = "deny"
+print_stderr = "deny"
+
+# Small beats fast: a plugin spends its time waiting on kopuz or the network.
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+
+[package]
+name = "kopuz-plugin-audiomuse"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "AudioMuse-AI, a kopuz integration: radio, music by description and what albums and artists sound like."
+license.workspace = true
+repository = "https://github.com/shrippen/kopuz-audiomuse"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+kopuz-plugin-sdk = { git = "https://github.com/Kopuz-org/kopuz", rev = "a3e7d779776ff70466e232f53d2cc72fe4c337df" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

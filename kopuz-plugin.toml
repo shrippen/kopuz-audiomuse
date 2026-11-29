@@ -1,0 +1,48 @@
+id = "audiomuse"
+name = "AudioMuse-AI"
+version = "0.1.0"
+api = "0.2"
+description = "Music by sound from your AudioMuse-AI server: radio, search by description, your sound and what albums and artists sound like."
+
+[permissions]
+network = ["$server"]
+library = "read"
+playback = "control"
+
+[integration]
+server = "url"
+provides = ["radio"]
+
+[[integration.field]]
+key = "url"
+label = "Address"
+kind = "url"
+placeholder = "http://audiomuse.local:8000"
+required = true
+
+[[integration.field]]
+key = "token"
+label = "API token"
+kind = "secret"
+help = "Sent as a bearer token, for a server that asks for one."
+
+[[integration.action]]
+id = "describe"
+label = "Find music by description…"
+places = ["palette"]
+ask = "Describe the music, such as calm piano for reading"
+
+[[integration.action]]
+id = "sound"
+label = "Play your sound"
+places = ["palette"]
+
+[[integration.action]]
+id = "alikes"
+label = "Play sound-alikes"
+places = ["track", "album", "artist"]
+
+[[integration.panel]]
+id = "sounds-like"
+title = "Sounds like"
+places = ["album", "artist"]
