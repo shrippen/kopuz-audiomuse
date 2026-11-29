@@ -135,7 +135,7 @@ mod tests {
                 Block::Tracks(keys(&["t1", "t2"])),
                 Block::Action(PanelAction {
                     label: "Play sound-alikes".into(),
-                    action: "alikes".into(),
+                    action: ALIKES.into(),
                 }),
             ])
         );

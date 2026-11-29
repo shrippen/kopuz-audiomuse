@@ -132,5 +132,9 @@ mod tests {
 
         assert_eq!(alikes(&["a1"]), Ok(keys(&["t1", "t2"])));
         assert_eq!(alikes(&["a1", "t1"]), Ok(keys(&["t2"])));
+
+        // Songs of its own not asked about are left out too.
+        let asked_one = sound_alikes(&muse, &keys(&["a1", "t1"]), &keys(&["a1"]), Wait::Action);
+        assert_eq!(asked_one, Ok(keys(&["t2"])));
     }
 }
