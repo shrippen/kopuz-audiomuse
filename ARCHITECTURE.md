@@ -21,7 +21,7 @@ library songs before anything is queued or shown.
 | `src/panel.rs` | Feature: the "Sounds like" panel of an album or artist, as blocks kopuz draws. |
 | `src/picks.rs` | Shared rule: from the server's song ids to library songs (sample a few songs, rank the neighbours, keep what the library has). |
 | `src/blurb.rs` | Shared rule: a few songs' scores as words (strongest genres, moods that stand out). Pure, calls nothing. |
-| `src/audiomuse.rs` | Server driver: everything about AudioMuse-AI's HTTP (paths, JSON shapes, what a status means, how long each kind of call may wait, the sentence for each server failure). |
+| `src/audiomuse.rs` | Server driver: everything about AudioMuse-AI's HTTP (paths, JSON shapes, what a status means, how long each kind of call may wait and how many songs stand for an album in it, the sentence for each server failure). |
 | `src/host.rs` | Seam to kopuz: the few things the plugin needs from it (send a request, read library tracks, set the queue) as a trait, and the one implementation that calls kopuz. |
 | `src/testing.rs` | Tests only: a fake host that answers from tables and records what was sent and queued. |
 | `src/limits.rs` | Tests only: proves that every kopuz call stays within kopuz's time limits, across all features. |
@@ -81,7 +81,7 @@ Top calls bottom, never the other way.
 | A new setting | `kopuz-plugin.toml` (field), `src/lib.rs` (key), `README.md` |
 | How songs are sampled or ranked | `src/picks.rs` |
 | Which genres and moods show | `src/blurb.rs` |
-| A timeout | `src/audiomuse.rs`; `src/limits.rs` must still pass |
+| A timeout, or how many songs stand for an album | `src/audiomuse.rs`; `src/limits.rs` must still pass |
 | A newer kopuz SDK | `Cargo.toml`, `Cargo.lock`; `src/host.rs` and `src/lib.rs` if a call changed |
 
 ## Known deviations

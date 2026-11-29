@@ -11,10 +11,16 @@ use crate::host::{Failure, Host, Method, Request};
 
 /// Below kopuz's 10 s for the radio, with room for its own work.
 const RADIO_TIMEOUT: Duration = Duration::from_secs(8);
-/// Four of these stay below kopuz's 40 s for an action or a check.
+/// Songs of an album or artist that stand for it in an action. Each costs one
+/// request of `ACTION_TIMEOUT`, so all of them stay below kopuz's 40 s for an action.
+pub const ACTION_SAMPLES: usize = 4;
+/// One request of an action or of the setup check, within kopuz's 40 s.
 const ACTION_TIMEOUT: Duration = Duration::from_secs(8);
-/// A panel holds the plugin's other calls, the radio among them: its four
-/// requests together stay below the radio's 10 s.
+/// Songs that stand for an album or artist in a panel. Each costs two requests, a
+/// score and a neighbour search, and a panel holds the plugin's other calls, the
+/// radio among them: `2 * PANEL_SAMPLES` of these stay below the radio's 10 s.
+pub const PANEL_SAMPLES: usize = 2;
+/// One request of a panel.
 const PANEL_TIMEOUT: Duration = Duration::from_secs(2);
 /// One request in a call of 40 s. The first text search loads the model, which
 /// may take longer; that one fails and the next finds the model loaded.
