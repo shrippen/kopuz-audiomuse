@@ -2,7 +2,24 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::audiomuse::{AudioMuse, Error};
 use crate::host::{Host, Track};
+
+/// Songs of an album or artist that stand for it.
+const SAMPLE_TRACKS: usize = 4;
+/// Neighbours asked for per sampled song.
+const SIMILAR_PER_TRACK: usize = 20;
+
+/// `count` items spread evenly over `items`, all of them when there are no more than that.
+fn spread<T: Clone>(items: &[T], count: usize) -> Vec<T> {
+    if items.len() <= count {
+        return items.to_vec();
+    }
+
+    (0..count)
+        .map(|at| items[at * items.len() / count].clone())
+        .collect()
+}
 
 /// Ids by summed closeness of their hits (id, distance), closest first, those in
 /// `leave_out` dropped. An id that came first wins a tie.
@@ -34,6 +51,24 @@ pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, Strin
     host.tracks(ids)
 }
 
+/// The keys of the songs that stand for `keys`.
+pub fn sample(keys: &[String]) -> Vec<String> {
+    spread(keys, SAMPLE_TRACKS)
+}
+
+/// What AudioMuse-AI hears as close to each of `seeds`: (id, distance).
+pub fn neighbours<H: Host>(
+    muse: &AudioMuse<H>,
+    seeds: &[String],
+) -> Result<Vec<(String, f32)>, Error> {
+    let mut found = Vec::new();
+    for seed in seeds {
+        found.extend(muse.similar_tracks(seed, SIMILAR_PER_TRACK)?);
+    }
+
+    Ok(found)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -43,6 +78,13 @@ mod tests {
             .iter()
             .map(|(id, distance)| (id.to_string(), *distance))
             .collect()
+    }
+
+    #[test]
+    fn songs_are_sampled_evenly_across_the_album() {
+        let songs: Vec<u32> = (0..10).collect();
+        assert_eq!(spread(&songs, 4), [0, 2, 5, 7]);
+        assert_eq!(spread(&songs[..3], 4), [0, 1, 2]);
     }
 
     #[test]

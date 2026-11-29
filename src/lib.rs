@@ -15,6 +15,7 @@
 //! Its song ids are the library's own track keys, so every answer is
 //! checked against the library before anything is queued.
 
+mod actions;
 mod audiomuse;
 mod host;
 mod picks;
@@ -23,7 +24,7 @@ mod radio;
 mod testing;
 
 use kopuz_plugin_sdk::SourceError;
-use kopuz_plugin_sdk::integration::{Integration, Settings, Song};
+use kopuz_plugin_sdk::integration::{ActionTarget, Integration, Settings, Song};
 
 use audiomuse::{AudioMuse, Error};
 use host::Wasm;
@@ -59,6 +60,15 @@ impl Integration for Plugin {
             }
             Err(error) => Err(SourceError::Backend(error.to_string())),
         }
+    }
+
+    fn run_action(
+        &self,
+        id: &str,
+        target: ActionTarget,
+        input: Option<String>,
+    ) -> Result<Option<String>, String> {
+        actions::run(&Wasm, &self.muse()?, id, &target, input)
     }
 
     fn radio(&self, seed: Song, recent: Vec<String>) -> Result<Vec<String>, String> {
