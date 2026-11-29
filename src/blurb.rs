@@ -1,5 +1,4 @@
-//! What a few songs sound like, as words: the strongest genre tags and the
-//! moods that stand out.
+//! An album's sound as words: the strongest genre tags and the moods that stand out.
 
 use std::collections::HashMap;
 
@@ -30,7 +29,7 @@ fn averages<'a>(
 }
 
 /// The strongest tags, and the moods well above the mean of all of them.
-pub fn profile(scores: &[Score]) -> (Vec<String>, Vec<String>) {
+pub fn blurb(scores: &[Score]) -> (Vec<String>, Vec<String>) {
     let tags = averages(
         scores.iter().map(|score| score.tags.as_slice()),
         scores.len(),
@@ -92,7 +91,7 @@ mod tests {
             ),
         ];
 
-        let (tags, _) = profile(&scores);
+        let (tags, _) = blurb(&scores);
 
         // metal 0.7, rock 0.2, sludge 0.25, doom 0.15, folk 0.05
         assert_eq!(tags, ["metal", "sludge", "rock"]);
@@ -100,7 +99,7 @@ mod tests {
 
     #[test]
     fn a_mood_shows_only_when_it_stands_out_from_the_mean() {
-        let (_, moods) = profile(&[score(&[], &FLAT_MOODS)]);
+        let (_, moods) = blurb(&[score(&[], &FLAT_MOODS)]);
         // mean 0.587: only aggressive (0.65) is 0.04 above it
         assert_eq!(moods, ["aggressive"]);
 
@@ -112,7 +111,7 @@ mod tests {
             ("relaxed", 0.56),
             ("sad", 0.57),
         ];
-        let (_, moods) = profile(&[score(&[], &flat)]);
+        let (_, moods) = blurb(&[score(&[], &flat)]);
         assert!(moods.is_empty());
     }
 
@@ -126,7 +125,7 @@ mod tests {
             ("relaxed", 0.1),
             ("sad", 0.1),
         ];
-        let (_, shown) = profile(&[score(&[], &moods)]);
+        let (_, shown) = blurb(&[score(&[], &moods)]);
         assert_eq!(shown, ["danceable", "aggressive"]);
     }
 
@@ -141,7 +140,7 @@ mod tests {
             ("sad", 0.5),
         ];
         let tense = [("aggressive", 0.9), ("relaxed", 0.2)];
-        let (_, shown) = profile(&[score(&[], &calm), score(&[], &tense)]);
+        let (_, shown) = blurb(&[score(&[], &calm), score(&[], &tense)]);
         // averages: aggressive 0.7, relaxed 0.5, the rest 0.25 (a missing mood counts as zero)
         assert_eq!(shown, ["aggressive", "relaxed"]);
     }

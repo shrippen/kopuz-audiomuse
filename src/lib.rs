@@ -7,6 +7,7 @@
 
 mod actions;
 mod audiomuse;
+mod blurb;
 mod host;
 #[cfg(test)]
 mod limits;
@@ -15,7 +16,6 @@ mod manifest;
 mod panel;
 mod picks;
 mod radio;
-mod sound;
 #[cfg(test)]
 mod testing;
 
