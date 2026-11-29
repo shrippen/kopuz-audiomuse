@@ -9,16 +9,12 @@ This file holds only what is particular to this repository.
 A kopuz community plugin (WASM component, `wasm32-wasip2`) that connects kopuz to an
 [AudioMuse-AI](https://github.com/NeptuneHub/AudioMuse-AI) server, the sonic analysis
 server beside a Navidrome library. Its song ids are the library's own track keys, so an
-answer is turned into library keys and nothing else. It is an integration: kopuz asks it
-through `radio`, `run-action` and `render-panel`.
+answer is turned into library keys and nothing else.
+Its building blocks and layers are in `ARCHITECTURE.md`.
 
 - `kopuz-plugin.toml` – the manifest: fields, actions, panels, permissions. Labels follow
   kopuz's own settings: short, one plain sentence of help. Permissions here must match
   the index entry (`scripts/index-entry.py`).
-- `src/audiomuse.rs` – the HTTP driver for the server (paths, timeouts, JSON, error
-  mapping). Nothing else knows a path or a JSON shape.
-- `src/host.rs` – what the plugin needs from kopuz (library, queue), behind a trait so
-  the logic runs natively against a fake.
 - Error messages are English sentences in the plugin's own words. They never contain the
   address or the token.
 - `smart_fade` and `transition` of AudioMuse-AI belong to the Smart mix plugin, not here.

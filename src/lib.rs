@@ -1,17 +1,7 @@
 //! AudioMuse-AI: what sounds like what, from a sonic analysis server beside
 //! the library.
 //!
-//! ```text
-//! kopuz ──▶ lib.rs ──▶ radio.rs    songs like the one that ended
-//!                  ├─▶ actions.rs  describe, your sound, sound-alikes
-//!                  └─▶ panel.rs    "Sounds like" on albums and artists
-//!                          │
-//!                    picks.rs, sound.rs   ids to library songs, a profile in words
-//!                          │
-//!                    audiomuse.rs   the server's HTTP and JSON
-//!                          │
-//!                      host.rs      network, library, queue of kopuz
-//! ```
+//! Its blocks and layers: `ARCHITECTURE.md`.
 //! Its song ids are the library's own track keys, so every answer is
 //! checked against the library before anything is queued.
 
