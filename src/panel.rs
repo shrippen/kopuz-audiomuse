@@ -104,21 +104,18 @@ pub fn render<H: Host>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Fake, keys};
-
-    const SCORE: &str = include_str!("../tests/fixtures/score-moods.json");
-    const SIMILAR: &str = include_str!("../tests/fixtures/similar-tracks.json");
+    use crate::testing::{Fake, SCORE_MOODS, SIMILAR_TRACKS, keys};
 
     fn known() -> Fake {
         Fake::new(&["a1", "a2", "t1", "t2"])
-            .artist("a1", "Ada")
-            .artist("a2", "Ada")
-            .artist("t1", "Boris")
-            .artist("t2", "Ada")
+            .track_artist("a1", "Ada")
+            .track_artist("a2", "Ada")
+            .track_artist("t1", "Boris")
+            .track_artist("t2", "Ada")
             .album("album", &["a1", "a2"])
-            .artist_of("ada", &["a1", "a2"])
-            .route("/external/get_score", 200, SCORE)
-            .route("/api/similar_tracks", 200, SIMILAR)
+            .artist_songs("ada", &["a1", "a2"])
+            .route("/external/get_score", 200, SCORE_MOODS)
+            .route("/api/similar_tracks", 200, SIMILAR_TRACKS)
     }
 
     #[test]
@@ -176,10 +173,11 @@ mod tests {
 
     #[test]
     fn a_profile_without_sound_alikes_has_no_tracks_and_no_button() {
-        let fake =
-            Fake::new(&["a1"])
-                .album("album", &["a1"])
-                .route("/external/get_score", 200, SCORE);
+        let fake = Fake::new(&["a1"]).album("album", &["a1"]).route(
+            "/external/get_score",
+            200,
+            SCORE_MOODS,
+        );
         let muse = fake.muse();
 
         let blocks = render(

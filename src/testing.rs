@@ -9,6 +9,15 @@ use crate::host::{Failure, Host, Reply, Request, Track};
 const BASE: &str = "http://muse.test";
 pub const TOKEN: &str = "secret-token";
 
+// Answers of a real AudioMuse-AI server.
+pub const CLAP_SEARCH: &str = include_str!("../tests/fixtures/clap-search.json");
+pub const FINGERPRINT: &str = include_str!("../tests/fixtures/sonic-fingerprint.json");
+pub const SIMILAR_TRACKS: &str = include_str!("../tests/fixtures/similar-tracks.json");
+pub const SCORE: &str = include_str!("../tests/fixtures/score.json");
+pub const SCORE_MOODS: &str = include_str!("../tests/fixtures/score-moods.json");
+pub const SCORE_SPARSE: &str = include_str!("../tests/fixtures/score-sparse.json");
+pub const HEALTH: &str = include_str!("../tests/fixtures/health.json");
+
 pub fn keys(keys: &[&str]) -> Vec<String> {
     keys.iter().map(|key| key.to_string()).collect()
 }
@@ -45,7 +54,7 @@ impl Fake {
         }
     }
 
-    pub fn artist(mut self, key: &str, artist: &str) -> Self {
+    pub fn track_artist(mut self, key: &str, artist: &str) -> Self {
         for track in self.library.iter_mut().filter(|track| track.key == key) {
             track.artist = artist.to_string();
         }
@@ -63,7 +72,7 @@ impl Fake {
         self
     }
 
-    pub fn artist_of(mut self, artist: &str, tracks: &[&str]) -> Self {
+    pub fn artist_songs(mut self, artist: &str, tracks: &[&str]) -> Self {
         self.artists.insert(artist.to_string(), keys(tracks));
         self
     }

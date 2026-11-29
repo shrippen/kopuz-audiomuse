@@ -33,14 +33,12 @@ pub fn radio<H: Host>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Fake, keys};
-
-    const SIMILAR: &str = include_str!("../tests/fixtures/similar-tracks.json");
+    use crate::testing::{Fake, SIMILAR_TRACKS, keys};
 
     #[test]
     fn the_radio_plays_what_sounds_alike_and_the_library_has() {
         // The answer names t1 and t2; the library lacks t1.
-        let fake = Fake::new(&["t2", "seed"]).route("/api/similar_tracks", 200, SIMILAR);
+        let fake = Fake::new(&["t2", "seed"]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
         let picks = radio(&fake, &muse, "seed", &[]).expect("picks");
@@ -54,7 +52,7 @@ mod tests {
 
     #[test]
     fn what_is_queued_already_is_left_out() {
-        let fake = Fake::new(&["t1", "t2"]).route("/api/similar_tracks", 200, SIMILAR);
+        let fake = Fake::new(&["t1", "t2"]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
         let picks = radio(&fake, &muse, "seed", &keys(&["t1"])).expect("picks");
@@ -64,11 +62,7 @@ mod tests {
 
     #[test]
     fn the_seed_never_comes_back() {
-        let fake = Fake::new(&["t1", "t2"]).route(
-            "/api/similar_tracks",
-            200,
-            include_str!("../tests/fixtures/similar-tracks.json"),
-        );
+        let fake = Fake::new(&["t1", "t2"]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
         let picks = radio(&fake, &muse, "t1", &[]).expect("picks");

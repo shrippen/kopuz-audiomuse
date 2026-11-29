@@ -118,15 +118,11 @@ pub fn run<H: Host>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{Fake, keys};
-
-    const SEARCH: &str = include_str!("../tests/fixtures/clap-search.json");
-    const PROFILE: &str = include_str!("../tests/fixtures/sonic-fingerprint.json");
-    const SIMILAR: &str = include_str!("../tests/fixtures/similar-tracks.json");
+    use crate::testing::{CLAP_SEARCH, FINGERPRINT, Fake, SIMILAR_TRACKS, keys};
 
     #[test]
     fn a_description_replaces_the_queue_with_what_the_library_has_in_the_servers_order() {
-        let fake = Fake::new(&["a1", "b2", "c3"]).route("/api/clap/search", 200, SEARCH);
+        let fake = Fake::new(&["a1", "b2", "c3"]).route("/api/clap/search", 200, CLAP_SEARCH);
         let muse = fake.muse();
 
         let notice = run(
@@ -168,7 +164,7 @@ mod tests {
 
     #[test]
     fn nothing_in_the_library_is_an_error_and_the_queue_stays() {
-        let fake = Fake::new(&["other"]).route("/api/clap/search", 200, SEARCH);
+        let fake = Fake::new(&["other"]).route("/api/clap/search", 200, CLAP_SEARCH);
         let muse = fake.muse();
 
         let notice = run(
@@ -252,7 +248,8 @@ mod tests {
 
     #[test]
     fn your_sound_queues_the_listening_profile() {
-        let fake = Fake::new(&["s3", "s9"]).route("/api/sonic_fingerprint/generate", 200, PROFILE);
+        let fake =
+            Fake::new(&["s3", "s9"]).route("/api/sonic_fingerprint/generate", 200, FINGERPRINT);
         let muse = fake.muse();
 
         let notice = run(&fake, &muse, SOUND, &ActionTarget::None, None);
@@ -268,7 +265,7 @@ mod tests {
     fn sound_alikes_of_an_album_leave_out_the_album() {
         let fake = Fake::new(&["a1", "a2", "t1", "t2"])
             .album("album", &["a1", "a2"])
-            .route("/api/similar_tracks", 200, SIMILAR);
+            .route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
         let notice = run(
@@ -286,8 +283,8 @@ mod tests {
     #[test]
     fn sound_alikes_of_tracks_and_artists_ask_about_those_songs() {
         let fake = Fake::new(&["a1", "t1", "t2"])
-            .artist_of("ar", &["a1"])
-            .route("/api/similar_tracks", 200, SIMILAR);
+            .artist_songs("ar", &["a1"])
+            .route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
         run(

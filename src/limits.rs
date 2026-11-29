@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use kopuz_plugin_sdk::integration::{ActionTarget, PanelTarget};
 
-use crate::testing::{Fake, keys};
+use crate::testing::{CLAP_SEARCH, FINGERPRINT, Fake, SCORE, keys};
 use crate::{actions, panel, radio};
 
 /// `CALL_LIMIT`: the host's request timeout (30 s) and 10 s more.
@@ -15,9 +15,6 @@ const RADIO_LIMIT: Duration = Duration::from_secs(10);
 
 /// A neighbour outside the album, so every action has something to queue.
 const SIMILAR: &str = r#"[{"item_id":"x1","distance":0.1}]"#;
-const SCORE: &str = include_str!("../tests/fixtures/score.json");
-const SEARCH: &str = include_str!("../tests/fixtures/clap-search.json");
-const PROFILE: &str = include_str!("../tests/fixtures/sonic-fingerprint.json");
 const ALBUM: [&str; 8] = ["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"];
 
 /// The longest the requests sent so far could have waited, one after another.
@@ -32,8 +29,8 @@ fn server() -> Fake {
         .album("al", &ALBUM)
         .route("/api/similar_tracks", 200, SIMILAR)
         .route("/external/get_score", 200, SCORE)
-        .route("/api/clap/search", 200, SEARCH)
-        .route("/api/sonic_fingerprint/generate", 200, PROFILE)
+        .route("/api/clap/search", 200, CLAP_SEARCH)
+        .route("/api/sonic_fingerprint/generate", 200, FINGERPRINT)
 }
 
 #[test]
