@@ -1,4 +1,4 @@
-//! An album's sound as words: the strongest genre tags and the moods that stand out.
+//! A few songs' scores as words: the strongest genre tags and the moods that stand out.
 
 use std::collections::HashMap;
 
