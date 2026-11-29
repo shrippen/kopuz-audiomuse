@@ -227,7 +227,7 @@ mod tests {
 
         assert_eq!(
             notice,
-            Err("AudioMuse-AI is still starting its search. Try again in a minute.".into())
+            Err("AudioMuse-AI took too long to search. Try again in a minute.".into())
         );
     }
 

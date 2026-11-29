@@ -18,7 +18,8 @@ not read code; this review is the second reader.
   loop over many songs with one request each.
 - **It breaks on a real answer:** a field that is `null` or missing in a real AudioMuse-AI
   answer (see the fixtures in the tests), a status the driver maps to the wrong sentence
-  (401 and 403 token, 404 and 503 not offered).
+  (401 and 403 token; 404 not offered, and 400 for the text search and the
+  fingerprint; 503 from the text search not analysed yet).
 - **It asks for more:** a new permission in `kopuz-plugin.toml` without saying why.
 
 ## What to check in particular

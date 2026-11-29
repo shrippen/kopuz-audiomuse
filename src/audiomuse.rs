@@ -59,7 +59,7 @@ pub enum Error {
     NotOffered(&'static str),
     /// 503 from the text search: the songs are not analysed for it yet.
     NotReady,
-    /// The model was still loading; the next try finds it loaded.
+    /// The text search ran out of time, as the first one may while the model loads.
     Loading,
 }
 
@@ -84,7 +84,7 @@ impl fmt::Display for Error {
                 "AudioMuse-AI has not analysed the library for this yet. Run its song analysis first.",
             ),
             Error::Loading => {
-                f.write_str("AudioMuse-AI is still starting its search. Try again in a minute.")
+                f.write_str("AudioMuse-AI took too long to search. Try again in a minute.")
             }
         }
     }
@@ -249,6 +249,10 @@ impl<'a, H: Host> AudioMuse<'a, H> {
         );
         let body = match body {
             Err(Error::Status(NOT_FOUND)) => return Err(Error::NotOffered("your sound")),
+            // Behind Jellyfin it asks for a user id the plugin does not have.
+            Err(Error::Status(BAD_REQUEST)) => {
+                return Err(Error::NotOffered("your sound for a Jellyfin library"));
+            }
             answer => answer?,
         };
 
@@ -445,6 +449,12 @@ mod tests {
         assert_eq!(ask(500, ""), Err(Error::Status(500)));
         assert_eq!(ask(200, "<html></html>"), Err(Error::Malformed));
         assert_eq!(ask(200, r#"{"results":[]}"#), Err(Error::Malformed));
+        assert_eq!(ask(404, ""), Err(Error::NotOffered("your sound")));
+        // A Jellyfin library needs a user id, which the plugin cannot send.
+        assert_eq!(
+            ask(400, ""),
+            Err(Error::NotOffered("your sound for a Jellyfin library"))
+        );
     }
 
     #[test]
