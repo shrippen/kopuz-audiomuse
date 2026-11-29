@@ -2,13 +2,22 @@
 
 ## 0.1.1 — 2026-11-29
 
-Builds against kopuz's own master now that the plugin APIs it uses are
-merged there. Nothing changes in use.
+Loads again in current kopuz. 0.1.0 was built for kopuz's first plugin
+API and does not load in a kopuz with API 0.2.
+
+### Fixed
+
+- Builds against kopuz's master with plugin API 0.2, so the plugin loads
+  in it again.
 
 ### Note
 
-- Internal clean-up from the code audit: the "Sounds like" panel now
-  picks the songs it describes and the songs it searches from once.
+- Needs a kopuz nightly from 2026-11-30 on.
+- Internal clean-up from the code audit: the "Sounds like" panel picks
+  the songs it describes and the songs it searches from once.
+
+[Compare v0.1.0...v0.1.1](https://github.com/shrippen/kopuz-audiomuse/compare/v0.1.0...v0.1.1)
+
 ## 0.1.0 — 2026-11-29
 
 First release as a community plugin. AudioMuse-AI was part of kopuz's core
