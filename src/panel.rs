@@ -6,9 +6,9 @@ use kopuz_plugin_sdk::integration::{Block, PanelAction, PanelTarget};
 
 use crate::actions::ALIKES;
 use crate::audiomuse::{AudioMuse, Score, Wait};
+use crate::blurb::blurb;
 use crate::host::{Host, Track};
 use crate::picks::{in_library, neighbours, rank, sample};
-use crate::sound::profile;
 
 pub const SOUNDS_LIKE: &str = "sounds-like";
 
@@ -76,7 +76,7 @@ pub fn render<H: Host>(
     ranked.truncate(LOOKED_UP);
     let alike = in_library(host, &ranked)?;
 
-    let (tags, moods) = profile(&scores);
+    let (tags, moods) = blurb(&scores);
     let artists = alike_artists(&alike, &own_artists);
 
     let mut blocks: Vec<Block> = [
@@ -172,7 +172,7 @@ mod tests {
     }
 
     #[test]
-    fn a_profile_without_sound_alikes_has_no_tracks_and_no_button() {
+    fn an_album_blurb_without_sound_alikes_has_no_tracks_and_no_button() {
         let fake = Fake::new(&["a1"]).album("album", &["a1"]).route(
             "/external/get_score",
             200,
