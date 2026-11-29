@@ -81,7 +81,7 @@ Top calls bottom, never the other way.
 | A new setting | `kopuz-plugin.toml` (field), `src/lib.rs` (key), `README.md` |
 | How songs are sampled or ranked | `src/picks.rs` |
 | Which genres and moods show | `src/blurb.rs` |
-| A timeout | `src/audiomuse.rs`; `src/limits.rs` must still pass |
+| A timeout, or how many songs stand for an album | `src/audiomuse.rs`; `src/limits.rs` must still pass |
 | A newer kopuz SDK | `Cargo.toml`, `Cargo.lock`; `src/host.rs` and `src/lib.rs` if a call changed |
 
 ## Known deviations

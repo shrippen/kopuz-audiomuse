@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use kopuz_plugin_sdk::integration::ActionTarget;
 
-use crate::audiomuse::{AudioMuse, Wait};
+use crate::audiomuse::{ACTION_SAMPLES, AudioMuse, Wait};
 use crate::host::Host;
 use crate::picks::{in_library, neighbours, rank, sample};
 
@@ -86,7 +86,7 @@ fn alikes<H: Host>(host: &H, muse: &AudioMuse<H>, target: &ActionTarget) -> Resu
         return Err("There are no songs to match.".to_string());
     }
 
-    let hits = neighbours(muse, &sample(&own, Wait::Action), Wait::Action)?;
+    let hits = neighbours(muse, &sample(&own, ACTION_SAMPLES), Wait::Action)?;
     let leave_out: HashSet<&str> = own.iter().map(String::as_str).collect();
     let mut ids = rank(&hits, &leave_out);
     ids.truncate(ALIKES_COUNT);

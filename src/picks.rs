@@ -5,15 +5,11 @@ use std::collections::{HashMap, HashSet};
 use crate::audiomuse::{AudioMuse, Error, Wait};
 use crate::host::{Host, Track};
 
-/// Songs of an album or artist that stand for it in an action.
-const SAMPLE_TRACKS: usize = 4;
-/// Fewer for a panel, which must leave the radio its time.
-const PANEL_SAMPLES: usize = 2;
 /// Neighbours asked for per sampled song.
 const SIMILAR_PER_TRACK: usize = 20;
 
 /// `count` items spread evenly over `items`, all of them when there are no more than that.
-fn spread<T: Clone>(items: &[T], count: usize) -> Vec<T> {
+pub fn sample<T: Clone>(items: &[T], count: usize) -> Vec<T> {
     if items.len() <= count {
         return items.to_vec();
     }
@@ -53,16 +49,6 @@ pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, Strin
     host.tracks(ids)
 }
 
-/// The keys of the songs that stand for `keys` in a call of this kind.
-pub fn sample(keys: &[String], wait: Wait) -> Vec<String> {
-    let count = match wait {
-        Wait::Panel => PANEL_SAMPLES,
-        Wait::Radio | Wait::Action => SAMPLE_TRACKS,
-    };
-
-    spread(keys, count)
-}
-
 /// What AudioMuse-AI hears as close to each of `seeds`: (id, distance).
 pub fn neighbours<H: Host>(
     muse: &AudioMuse<H>,
@@ -91,8 +77,8 @@ mod tests {
     #[test]
     fn songs_are_sampled_evenly_across_the_album() {
         let songs: Vec<u32> = (0..10).collect();
-        assert_eq!(spread(&songs, 4), [0, 2, 5, 7]);
-        assert_eq!(spread(&songs[..3], 4), [0, 1, 2]);
+        assert_eq!(sample(&songs, 4), [0, 2, 5, 7]);
+        assert_eq!(sample(&songs[..3], 4), [0, 1, 2]);
     }
 
     #[test]

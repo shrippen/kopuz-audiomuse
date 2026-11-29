@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use kopuz_plugin_sdk::integration::{Block, PanelAction, PanelTarget};
 
 use crate::actions::ALIKES;
-use crate::audiomuse::{AudioMuse, Score, Wait};
+use crate::audiomuse::{AudioMuse, PANEL_SAMPLES, Score, Wait};
 use crate::blurb::blurb;
 use crate::host::{Host, Track};
 use crate::picks::{in_library, neighbours, rank, sample};
@@ -59,7 +59,7 @@ pub fn render<H: Host>(
     };
     let own_keys: Vec<String> = tracks.iter().map(|track| track.key.clone()).collect();
     let own_artists: HashSet<&str> = tracks.iter().map(|track| track.artist.as_str()).collect();
-    let sampled = sample(&own_keys, Wait::Panel);
+    let sampled = sample(&own_keys, PANEL_SAMPLES);
 
     let mut scores: Vec<Score> = Vec::new();
     for key in &sampled {
