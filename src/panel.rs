@@ -1,0 +1,208 @@
+//! "Sounds like" on an album's or artist's page.
+
+use std::collections::HashSet;
+
+use kopuz_plugin_sdk::integration::{Block, PanelAction, PanelTarget};
+
+use crate::actions::ALIKES;
+use crate::audiomuse::{AudioMuse, Score};
+use crate::host::{Host, Track};
+use crate::picks::{in_library, neighbours, rank, sample};
+use crate::sound::profile;
+
+pub const SOUNDS_LIKE: &str = "sounds-like";
+
+/// Sound-alikes looked up; the list shows the first few, the artists come from all.
+const LOOKED_UP: usize = 50;
+const SHOWN_TRACKS: usize = 10;
+const SHOWN_ARTISTS: usize = 5;
+const BUTTON: &str = "Play sound-alikes";
+
+fn text(label: &str, words: &[String]) -> Option<Block> {
+    if words.is_empty() {
+        return None;
+    }
+
+    Some(Block::Text(format!("{label}: {}", words.join(", "))))
+}
+
+/// The artists of `alike`, first come first, other than the page's own.
+fn alike_artists(alike: &[Track], own: &HashSet<&str>) -> Vec<String> {
+    let mut artists: Vec<String> = Vec::new();
+    for track in alike {
+        let new = !track.artist.is_empty()
+            && !own.contains(track.artist.as_str())
+            && !artists.contains(&track.artist);
+        if new {
+            artists.push(track.artist.clone());
+        }
+    }
+    artists.truncate(SHOWN_ARTISTS);
+
+    artists
+}
+
+pub fn render<H: Host>(
+    host: &H,
+    muse: &AudioMuse<H>,
+    id: &str,
+    target: PanelTarget,
+) -> Result<Vec<Block>, String> {
+    if id != SOUNDS_LIKE {
+        return Err(format!("this plugin has no panel {id}"));
+    }
+
+    let tracks = match target {
+        PanelTarget::Album(album) => host.album_tracks(&album)?,
+        PanelTarget::Artist(artist) => host.artist_tracks(&artist)?,
+        PanelTarget::Track(_) => return Ok(Vec::new()),
+    };
+    let own_keys: Vec<String> = tracks.iter().map(|track| track.key.clone()).collect();
+    let own_artists: HashSet<&str> = tracks.iter().map(|track| track.artist.as_str()).collect();
+    let sampled = sample(&own_keys);
+
+    let mut scores: Vec<Score> = Vec::new();
+    for key in &sampled {
+        scores.extend(muse.score(key)?);
+    }
+    // Nothing to say about songs AudioMuse-AI has not analysed.
+    if scores.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let hits = neighbours(muse, &sampled)?;
+    let leave_out: HashSet<&str> = own_keys.iter().map(String::as_str).collect();
+    let mut ranked = rank(&hits, &leave_out);
+    ranked.truncate(LOOKED_UP);
+    let alike = in_library(host, &ranked)?;
+
+    let (tags, moods) = profile(&scores);
+    let artists = alike_artists(&alike, &own_artists);
+
+    let mut blocks: Vec<Block> = [
+        text("Genres", &tags),
+        text("Mood", &moods),
+        text("Sound-alike artists", &artists),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    if alike.is_empty() {
+        return Ok(blocks);
+    }
+
+    let shown = alike.into_iter().take(SHOWN_TRACKS).map(|track| track.key);
+    blocks.push(Block::Tracks(shown.collect()));
+    blocks.push(Block::Action(PanelAction {
+        label: BUTTON.to_string(),
+        action: ALIKES.to_string(),
+    }));
+
+    Ok(blocks)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{Fake, keys};
+
+    const SCORE: &str = include_str!("../tests/fixtures/score-moods.json");
+    const SIMILAR: &str = include_str!("../tests/fixtures/similar-tracks.json");
+
+    fn known() -> Fake {
+        Fake::new(&["a1", "a2", "t1", "t2"])
+            .artist("a1", "Ada")
+            .artist("a2", "Ada")
+            .artist("t1", "Boris")
+            .artist("t2", "Ada")
+            .album("album", &["a1", "a2"])
+            .artist_of("ada", &["a1", "a2"])
+            .route("/external/get_score", 200, SCORE)
+            .route("/api/similar_tracks", 200, SIMILAR)
+    }
+
+    #[test]
+    fn an_album_shows_its_sound_its_alike_artists_and_tracks_and_a_button() {
+        let fake = known();
+        let muse = fake.muse();
+
+        let blocks = render(
+            &fake,
+            &muse,
+            SOUNDS_LIKE,
+            PanelTarget::Album("album".into()),
+        );
+
+        assert_eq!(
+            blocks,
+            Ok(vec![
+                Block::Text("Genres: metal, rock".into()),
+                Block::Text("Mood: aggressive".into()),
+                Block::Text("Sound-alike artists: Boris".into()),
+                Block::Tracks(keys(&["t1", "t2"])),
+                Block::Action(PanelAction {
+                    label: "Play sound-alikes".into(),
+                    action: "alikes".into(),
+                }),
+            ])
+        );
+    }
+
+    #[test]
+    fn an_artist_page_gets_the_same_panel() {
+        let fake = known();
+        let muse = fake.muse();
+
+        let blocks =
+            render(&fake, &muse, SOUNDS_LIKE, PanelTarget::Artist("ada".into())).expect("blocks");
+
+        assert_eq!(blocks.len(), 5);
+    }
+
+    #[test]
+    fn songs_the_server_has_not_analysed_leave_the_panel_empty() {
+        let fake = Fake::new(&["a1"]).album("album", &["a1"]);
+        let muse = fake.muse();
+
+        let blocks = render(
+            &fake,
+            &muse,
+            SOUNDS_LIKE,
+            PanelTarget::Album("album".into()),
+        );
+
+        assert_eq!(blocks, Ok(Vec::new()));
+    }
+
+    #[test]
+    fn a_profile_without_sound_alikes_has_no_tracks_and_no_button() {
+        let fake =
+            Fake::new(&["a1"])
+                .album("album", &["a1"])
+                .route("/external/get_score", 200, SCORE);
+        let muse = fake.muse();
+
+        let blocks = render(
+            &fake,
+            &muse,
+            SOUNDS_LIKE,
+            PanelTarget::Album("album".into()),
+        )
+        .expect("blocks");
+
+        assert_eq!(blocks.len(), 2);
+        assert!(blocks.iter().all(|block| matches!(block, Block::Text(_))));
+    }
+
+    #[test]
+    fn the_track_tab_and_an_unknown_panel_are_not_ours() {
+        let fake = known();
+        let muse = fake.muse();
+
+        assert_eq!(
+            render(&fake, &muse, SOUNDS_LIKE, PanelTarget::Track("a1".into())),
+            Ok(Vec::new())
+        );
+        assert!(render(&fake, &muse, "nope", PanelTarget::Album("album".into())).is_err());
+    }
+}

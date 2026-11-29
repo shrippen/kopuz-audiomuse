@@ -18,13 +18,17 @@
 mod actions;
 mod audiomuse;
 mod host;
+mod panel;
 mod picks;
 mod radio;
+mod sound;
 #[cfg(test)]
 mod testing;
 
 use kopuz_plugin_sdk::SourceError;
-use kopuz_plugin_sdk::integration::{ActionTarget, Integration, Settings, Song};
+use kopuz_plugin_sdk::integration::{
+    ActionTarget, Block, Integration, PanelTarget, Settings, Song,
+};
 
 use audiomuse::{AudioMuse, Error};
 use host::Wasm;
@@ -69,6 +73,10 @@ impl Integration for Plugin {
         input: Option<String>,
     ) -> Result<Option<String>, String> {
         actions::run(&Wasm, &self.muse()?, id, &target, input)
+    }
+
+    fn render_panel(&self, id: &str, target: PanelTarget) -> Result<Vec<Block>, String> {
+        panel::render(&Wasm, &self.muse()?, id, target)
     }
 
     fn radio(&self, seed: Song, recent: Vec<String>) -> Result<Vec<String>, String> {

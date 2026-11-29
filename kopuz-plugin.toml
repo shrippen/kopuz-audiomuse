@@ -41,3 +41,8 @@ places = ["palette"]
 id = "alikes"
 label = "Play sound-alikes"
 places = ["track", "album", "artist"]
+
+[[integration.panel]]
+id = "sounds-like"
+title = "Sounds like"
+places = ["album", "artist"]
