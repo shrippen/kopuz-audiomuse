@@ -65,15 +65,15 @@ fn neighbours<H: Host>(
     Ok(found)
 }
 
-/// The ids that sound most like the songs `own`, closest first, `own` left out. Asks
-/// about `samples` of them.
+/// The ids that sound most like the songs `seeds`, picked from `own`, closest
+/// first, `own` left out.
 pub fn sound_alikes<H: Host>(
     muse: &AudioMuse<H>,
     own: &[String],
-    samples: usize,
+    seeds: &[String],
     wait: Wait,
 ) -> Result<Vec<String>, Error> {
-    let hits = neighbours(muse, &sample(own, samples), wait)?;
+    let hits = neighbours(muse, seeds, wait)?;
     let leave_out: HashSet<&str> = own.iter().map(String::as_str).collect();
     let mut ids = rank(&hits, &leave_out);
     ids.truncate(SOUND_ALIKES);
@@ -128,7 +128,7 @@ mod tests {
         let fake = Fake::new(&[]).route("/api/similar_tracks", 200, SIMILAR_TRACKS);
         let muse = fake.muse();
 
-        let alikes = |own: &[&str]| sound_alikes(&muse, &keys(own), 4, Wait::Action);
+        let alikes = |own: &[&str]| sound_alikes(&muse, &keys(own), &keys(own), Wait::Action);
 
         assert_eq!(alikes(&["a1"]), Ok(keys(&["t1", "t2"])));
         assert_eq!(alikes(&["a1", "t1"]), Ok(keys(&["t2"])));

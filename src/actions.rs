@@ -4,7 +4,7 @@ use kopuz_plugin_sdk::integration::ActionTarget;
 
 use crate::audiomuse::{ACTION_SAMPLES, AudioMuse, Wait};
 use crate::host::Host;
-use crate::picks::{in_library, sound_alikes};
+use crate::picks::{in_library, sample, sound_alikes};
 
 pub const DESCRIBE: &str = "describe";
 pub const SOUND: &str = "sound";
@@ -82,7 +82,7 @@ fn alikes<H: Host>(host: &H, muse: &AudioMuse<H>, target: &ActionTarget) -> Resu
         return Err("There are no songs to match.".to_string());
     }
 
-    let ids = sound_alikes(muse, &own, ACTION_SAMPLES, Wait::Action)?;
+    let ids = sound_alikes(muse, &own, &sample(&own, ACTION_SAMPLES), Wait::Action)?;
     if ids.is_empty() {
         return Err("AudioMuse-AI has not analysed these songs yet.".to_string());
     }
