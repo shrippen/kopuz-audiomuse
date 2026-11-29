@@ -48,7 +48,13 @@ fn a_panel_leaves_the_radio_its_time() {
     let fake = server();
     let muse = fake.muse();
 
-    panel::render(&fake, &muse, "sounds-like", PanelTarget::Album("al".into())).expect("panel");
+    panel::render(
+        &fake,
+        &muse,
+        panel::SOUNDS_LIKE,
+        PanelTarget::Album("al".into()),
+    )
+    .expect("panel");
 
     assert!(waited(&fake) < RADIO_LIMIT, "{:?}", waited(&fake));
 }
@@ -57,13 +63,13 @@ fn a_panel_leaves_the_radio_its_time() {
 fn every_action_answers_within_the_call_limit() {
     let runs = [
         (
-            "describe",
+            actions::DESCRIBE,
             ActionTarget::None,
             Some("calm piano".to_string()),
         ),
-        ("sound", ActionTarget::None, None),
-        ("alikes", ActionTarget::Album("al".into()), None),
-        ("alikes", ActionTarget::Tracks(keys(&ALBUM)), None),
+        (actions::SOUND, ActionTarget::None, None),
+        (actions::ALIKES, ActionTarget::Album("al".into()), None),
+        (actions::ALIKES, ActionTarget::Tracks(keys(&ALBUM)), None),
     ];
     for (id, target, input) in runs {
         let fake = server();
