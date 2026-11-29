@@ -2,11 +2,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::audiomuse::{AudioMuse, Error};
+use crate::audiomuse::{AudioMuse, Error, Wait};
 use crate::host::{Host, Track};
 
-/// Songs of an album or artist that stand for it.
+/// Songs of an album or artist that stand for it in an action.
 const SAMPLE_TRACKS: usize = 4;
+/// Fewer for a panel, which must leave the radio its time.
+const PANEL_SAMPLES: usize = 2;
 /// Neighbours asked for per sampled song.
 const SIMILAR_PER_TRACK: usize = 20;
 
@@ -51,19 +53,25 @@ pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, Strin
     host.tracks(ids)
 }
 
-/// The keys of the songs that stand for `keys`.
-pub fn sample(keys: &[String]) -> Vec<String> {
-    spread(keys, SAMPLE_TRACKS)
+/// The keys of the songs that stand for `keys` in a call of this kind.
+pub fn sample(keys: &[String], wait: Wait) -> Vec<String> {
+    let count = match wait {
+        Wait::Panel => PANEL_SAMPLES,
+        Wait::Radio | Wait::Action => SAMPLE_TRACKS,
+    };
+
+    spread(keys, count)
 }
 
 /// What AudioMuse-AI hears as close to each of `seeds`: (id, distance).
 pub fn neighbours<H: Host>(
     muse: &AudioMuse<H>,
     seeds: &[String],
+    wait: Wait,
 ) -> Result<Vec<(String, f32)>, Error> {
     let mut found = Vec::new();
     for seed in seeds {
-        found.extend(muse.similar_tracks(seed, SIMILAR_PER_TRACK)?);
+        found.extend(muse.similar_tracks(seed, SIMILAR_PER_TRACK, wait)?);
     }
 
     Ok(found)

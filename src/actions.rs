@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use kopuz_plugin_sdk::integration::ActionTarget;
 
-use crate::audiomuse::AudioMuse;
+use crate::audiomuse::{AudioMuse, Wait};
 use crate::host::Host;
 use crate::picks::{in_library, neighbours, rank, sample};
 
@@ -69,7 +69,7 @@ fn sound<H: Host>(host: &H, muse: &AudioMuse<H>) -> Result<String, String> {
 }
 
 /// The library keys of the songs an action was run on.
-pub fn songs_of<H: Host>(host: &H, target: &ActionTarget) -> Result<Vec<String>, String> {
+fn songs_of<H: Host>(host: &H, target: &ActionTarget) -> Result<Vec<String>, String> {
     let tracks = match target {
         ActionTarget::None => Vec::new(),
         ActionTarget::Tracks(keys) => return Ok(keys.clone()),
@@ -86,7 +86,7 @@ fn alikes<H: Host>(host: &H, muse: &AudioMuse<H>, target: &ActionTarget) -> Resu
         return Err("There are no songs to match.".to_string());
     }
 
-    let hits = neighbours(muse, &sample(&own))?;
+    let hits = neighbours(muse, &sample(&own, Wait::Action), Wait::Action)?;
     let leave_out: HashSet<&str> = own.iter().map(String::as_str).collect();
     let mut ids = rank(&hits, &leave_out);
     ids.truncate(ALIKES_COUNT);
@@ -109,7 +109,7 @@ pub fn run<H: Host>(
         DESCRIBE => describe(host, muse, input)?,
         SOUND => sound(host, muse)?,
         ALIKES => alikes(host, muse, target)?,
-        _ => return Err(format!("this plugin has no action {id}")),
+        _ => return Err(format!("This plugin has no action {id}.")),
     };
 
     Ok(Some(notice))
@@ -186,9 +186,54 @@ mod tests {
         assert!(fake.played().is_empty());
     }
 
+    fn described(status: u16) -> Result<Option<String>, String> {
+        let fake = Fake::new(&["a1"]).route("/api/clap/search", status, "{}");
+        let muse = fake.muse();
+
+        run(
+            &fake,
+            &muse,
+            DESCRIBE,
+            &ActionTarget::None,
+            Some("x".into()),
+        )
+    }
+
+    #[test]
+    fn text_search_switched_off_or_not_ready_says_which() {
+        // AudioMuse-AI answers 400 when CLAP is off, 503 before the songs are analysed.
+        assert_eq!(
+            described(400),
+            Err("This AudioMuse-AI does not offer search by description.".into())
+        );
+        assert_eq!(
+            described(503),
+            Err("AudioMuse-AI has not analysed the library for this yet. Run its song analysis first.".into())
+        );
+    }
+
+    #[test]
+    fn a_text_search_that_takes_too_long_asks_to_try_again() {
+        let fake = Fake::new(&["a1"]).slow();
+        let muse = fake.muse();
+
+        let notice = run(
+            &fake,
+            &muse,
+            DESCRIBE,
+            &ActionTarget::None,
+            Some("x".into()),
+        );
+
+        assert_eq!(
+            notice,
+            Err("AudioMuse-AI is still starting its search. Try again in a minute.".into())
+        );
+    }
+
     #[test]
     fn an_instance_without_text_search_says_so() {
-        let fake = Fake::new(&["a1"]).route("/api/clap/search", 503, "");
+        let fake = Fake::new(&["a1"]).route("/api/clap/search", 404, "");
         let muse = fake.muse();
 
         let notice = run(

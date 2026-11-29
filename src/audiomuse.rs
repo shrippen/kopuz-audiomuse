@@ -9,10 +9,17 @@ use serde::Deserialize;
 
 use crate::host::{Failure, Host, Method, Request};
 
-const QUICK_TIMEOUT: Duration = Duration::from_secs(15);
-const FINGERPRINT_TIMEOUT: Duration = Duration::from_secs(45);
-/// The first text search loads the model, which takes tens of seconds.
-const DESCRIBE_TIMEOUT: Duration = Duration::from_secs(90);
+/// Below kopuz's 10 s for the radio, with room for its own work.
+const RADIO_TIMEOUT: Duration = Duration::from_secs(8);
+/// Four of these stay below kopuz's 40 s for an action or a check.
+const ACTION_TIMEOUT: Duration = Duration::from_secs(8);
+/// A panel holds the plugin's other calls, the radio among them: its four
+/// requests together stay below the radio's 10 s.
+const PANEL_TIMEOUT: Duration = Duration::from_secs(2);
+/// One request in a call of 40 s. The first text search loads the model, which
+/// may take longer; that one fails and the next finds the model loaded.
+const SLOW_TIMEOUT: Duration = Duration::from_secs(35);
+const BAD_REQUEST: u16 = 400;
 const UNAUTHORIZED: u16 = 401;
 const FORBIDDEN: u16 = 403;
 const NOT_FOUND: u16 = 404;
@@ -20,17 +27,40 @@ const UNAVAILABLE: u16 = 503;
 /// A song id no library holds, to see whether the token is accepted.
 const TOKEN_PROBE_ID: &str = "kopuz-token-check";
 
+/// The kopuz call a request serves, which bounds how long it may wait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wait {
+    Radio,
+    Action,
+    Panel,
+}
+
+impl Wait {
+    fn timeout(self) -> Duration {
+        match self {
+            Wait::Radio => RADIO_TIMEOUT,
+            Wait::Action => ACTION_TIMEOUT,
+            Wait::Panel => PANEL_TIMEOUT,
+        }
+    }
+}
+
 /// Messages never carry the address or the token.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {
     BadUrl,
     Unreachable,
+    TimedOut,
     Refused,
     Rejected,
     Status(u16),
     Malformed,
-    /// 404: the instance is older than the call; 503: the call is switched off.
+    /// 404: the instance is older than the call; for the text search, 400: switched off.
     NotOffered(&'static str),
+    /// 503 from the text search: the songs are not analysed for it yet.
+    NotReady,
+    /// The model was still loading; the next try finds it loaded.
+    Loading,
 }
 
 impl fmt::Display for Error {
@@ -42,6 +72,7 @@ impl fmt::Display for Error {
             Error::Unreachable => f.write_str(
                 "AudioMuse-AI did not answer. Check the address and that the server is running.",
             ),
+            Error::TimedOut => f.write_str("AudioMuse-AI took too long to answer."),
             Error::Refused => f.write_str("kopuz did not allow the request to AudioMuse-AI."),
             Error::Rejected => f.write_str("AudioMuse-AI did not accept the API token."),
             Error::Status(status) => {
@@ -49,6 +80,12 @@ impl fmt::Display for Error {
             }
             Error::Malformed => f.write_str("AudioMuse-AI sent an answer this plugin cannot read."),
             Error::NotOffered(call) => write!(f, "This AudioMuse-AI does not offer {call}."),
+            Error::NotReady => f.write_str(
+                "AudioMuse-AI has not analysed the library for this yet. Run its song analysis first.",
+            ),
+            Error::Loading => {
+                f.write_str("AudioMuse-AI is still starting its search. Try again in a minute.")
+            }
         }
     }
 }
@@ -149,6 +186,7 @@ impl<'a, H: Host> AudioMuse<'a, H> {
         };
         let reply = self.host.send(&request).map_err(|failure| match failure {
             Failure::Unreachable => Error::Unreachable,
+            Failure::TimedOut => Error::TimedOut,
             Failure::Refused => Error::Refused,
         })?;
 
@@ -170,10 +208,10 @@ impl<'a, H: Host> AudioMuse<'a, H> {
 
     /// Whether the server answers and takes the token.
     pub fn check(&self) -> Result<(), Error> {
-        self.get("/api/health", &[], QUICK_TIMEOUT)?;
+        self.get("/api/health", &[], ACTION_TIMEOUT)?;
 
         // The health check may not ask for the token; a song lookup does.
-        match self.score(TOKEN_PROBE_ID) {
+        match self.score(TOKEN_PROBE_ID, Wait::Action) {
             Err(Error::Rejected) => Err(Error::Rejected),
             _ => Ok(()),
         }
@@ -187,12 +225,14 @@ impl<'a, H: Host> AudioMuse<'a, H> {
             "/api/clap/search",
             &[],
             Some(body),
-            DESCRIBE_TIMEOUT,
+            SLOW_TIMEOUT,
         );
         let body = match answer {
-            Err(Error::Status(NOT_FOUND | UNAVAILABLE)) => {
+            Err(Error::Status(NOT_FOUND | BAD_REQUEST)) => {
                 return Err(Error::NotOffered("search by description"));
             }
+            Err(Error::Status(UNAVAILABLE)) => return Err(Error::NotReady),
+            Err(Error::TimedOut) => return Err(Error::Loading),
             answer => answer?,
         };
 
@@ -205,8 +245,12 @@ impl<'a, H: Host> AudioMuse<'a, H> {
         let body = self.get(
             "/api/sonic_fingerprint/generate",
             &[("n", count.to_string())],
-            FINGERPRINT_TIMEOUT,
-        )?;
+            SLOW_TIMEOUT,
+        );
+        let body = match body {
+            Err(Error::Status(NOT_FOUND)) => return Err(Error::NotOffered("your sound")),
+            answer => answer?,
+        };
 
         let found: Vec<Hit> = read(&body)?;
         Ok(found.into_iter().map(|hit| hit.item_id).collect())
@@ -214,9 +258,14 @@ impl<'a, H: Host> AudioMuse<'a, H> {
 
     /// The `count` songs closest in sound to one song with their distance (smaller is
     /// closer); none for a song it has not analysed.
-    pub fn similar_tracks(&self, id: &str, count: usize) -> Result<Vec<(String, f32)>, Error> {
+    pub fn similar_tracks(
+        &self,
+        id: &str,
+        count: usize,
+        wait: Wait,
+    ) -> Result<Vec<(String, f32)>, Error> {
         let query = [("item_id", id.to_string()), ("n", count.to_string())];
-        let body = match self.get("/api/similar_tracks", &query, QUICK_TIMEOUT) {
+        let body = match self.get("/api/similar_tracks", &query, wait.timeout()) {
             Err(Error::Status(NOT_FOUND)) => return Ok(Vec::new()),
             answer => answer?,
         };
@@ -229,11 +278,11 @@ impl<'a, H: Host> AudioMuse<'a, H> {
     }
 
     /// `None` for a song it has not analysed.
-    pub fn score(&self, id: &str) -> Result<Option<Score>, Error> {
+    pub fn score(&self, id: &str, wait: Wait) -> Result<Option<Score>, Error> {
         let body = match self.get(
             "/external/get_score",
             &[("id", id.to_string())],
-            QUICK_TIMEOUT,
+            wait.timeout(),
         ) {
             Err(Error::Status(NOT_FOUND)) => return Ok(None),
             answer => answer?,
@@ -272,7 +321,7 @@ mod tests {
             request.body.as_deref(),
             Some(r#"{"limit":7,"query":"calm piano"}"#)
         );
-        assert_eq!(request.timeout, DESCRIBE_TIMEOUT);
+        assert_eq!(request.timeout, SLOW_TIMEOUT);
     }
 
     #[test]
@@ -298,12 +347,15 @@ mod tests {
             include_str!("../tests/fixtures/similar-tracks.json"),
         );
         assert_eq!(
-            fake.muse().similar_tracks("a b", 20),
+            fake.muse().similar_tracks("a b", 20, Wait::Radio),
             Ok(vec![("t1".into(), 0.12), ("t2".into(), 0.3)])
         );
 
         let none = Fake::new(&[]);
-        assert_eq!(none.muse().similar_tracks("a", 5), Ok(Vec::new()));
+        assert_eq!(
+            none.muse().similar_tracks("a", 5, Wait::Radio),
+            Ok(Vec::new())
+        );
     }
 
     #[test]
@@ -313,7 +365,11 @@ mod tests {
             200,
             include_str!("../tests/fixtures/score.json"),
         );
-        let score = fake.muse().score("a").expect("score").expect("analysed");
+        let score = fake
+            .muse()
+            .score("a", Wait::Panel)
+            .expect("score")
+            .expect("analysed");
         assert_eq!(
             score.tags,
             [("metal".to_string(), 0.6), ("rock".to_string(), 0.4)]
@@ -328,9 +384,12 @@ mod tests {
             200,
             include_str!("../tests/fixtures/score-sparse.json"),
         );
-        assert_eq!(bare.muse().score("a"), Ok(Some(Score::default())));
+        assert_eq!(
+            bare.muse().score("a", Wait::Panel),
+            Ok(Some(Score::default()))
+        );
 
-        assert_eq!(Fake::new(&[]).muse().score("a"), Ok(None));
+        assert_eq!(Fake::new(&[]).muse().score("a", Wait::Panel), Ok(None));
     }
 
     #[test]
@@ -415,11 +474,14 @@ mod tests {
         let errors = [
             Error::BadUrl,
             Error::Unreachable,
+            Error::TimedOut,
             Error::Refused,
             Error::Rejected,
             Error::Status(500),
             Error::Malformed,
             Error::NotOffered("search by description"),
+            Error::NotReady,
+            Error::Loading,
         ];
         for error in errors {
             let message = error.to_string();

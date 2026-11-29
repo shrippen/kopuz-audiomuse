@@ -20,6 +20,7 @@ pub struct Fake {
     albums: HashMap<String, Vec<String>>,
     artists: HashMap<String, Vec<String>>,
     down: bool,
+    slow: bool,
     sent: RefCell<Vec<Request>>,
     played: RefCell<Vec<Vec<String>>>,
 }
@@ -38,6 +39,7 @@ impl Fake {
             albums: HashMap::new(),
             artists: HashMap::new(),
             down: false,
+            slow: false,
             sent: RefCell::default(),
             played: RefCell::default(),
         }
@@ -72,6 +74,12 @@ impl Fake {
         self
     }
 
+    /// Every request waits past its timeout.
+    pub fn slow(mut self) -> Self {
+        self.slow = true;
+        self
+    }
+
     pub fn muse(&self) -> AudioMuse<'_, Self> {
         AudioMuse::new(self, BASE, TOKEN).expect("a valid address")
     }
@@ -90,6 +98,9 @@ impl Host for Fake {
         self.sent.borrow_mut().push(request.clone());
         if self.down {
             return Err(Failure::Unreachable);
+        }
+        if self.slow {
+            return Err(Failure::TimedOut);
         }
 
         let path = request.url.strip_prefix(BASE).unwrap_or_default();

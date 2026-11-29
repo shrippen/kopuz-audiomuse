@@ -30,6 +30,8 @@ pub struct Reply {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Failure {
     Unreachable,
+    /// The server took longer than the request may wait.
+    TimedOut,
     Refused,
 }
 
@@ -92,6 +94,7 @@ impl Host for Wasm {
                 body: response.into_bytes(),
             }),
             Err(Error::Denied(_) | Error::Request(_)) => Err(Failure::Refused),
+            Err(Error::Timeout) => Err(Failure::TimedOut),
             Err(_) => Err(Failure::Unreachable),
         }
     }

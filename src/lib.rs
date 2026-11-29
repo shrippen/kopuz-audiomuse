@@ -18,6 +18,8 @@
 mod actions;
 mod audiomuse;
 mod host;
+#[cfg(test)]
+mod limits;
 mod panel;
 mod picks;
 mod radio;

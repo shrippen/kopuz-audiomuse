@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::audiomuse::AudioMuse;
+use crate::audiomuse::{AudioMuse, Wait};
 use crate::host::Host;
 use crate::picks::{in_library, rank};
 
@@ -19,7 +19,7 @@ pub fn radio<H: Host>(
     seed: &str,
     recent: &[String],
 ) -> Result<Vec<String>, String> {
-    let hits = muse.similar_tracks(seed, ASKED)?;
+    let hits = muse.similar_tracks(seed, ASKED, Wait::Radio)?;
     let leave_out: HashSet<&str> = recent.iter().map(String::as_str).chain([seed]).collect();
     let ids = rank(&hits, &leave_out);
 

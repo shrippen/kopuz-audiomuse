@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use kopuz_plugin_sdk::integration::{Block, PanelAction, PanelTarget};
 
 use crate::actions::ALIKES;
-use crate::audiomuse::{AudioMuse, Score};
+use crate::audiomuse::{AudioMuse, Score, Wait};
 use crate::host::{Host, Track};
 use crate::picks::{in_library, neighbours, rank, sample};
 use crate::sound::profile;
@@ -49,7 +49,7 @@ pub fn render<H: Host>(
     target: PanelTarget,
 ) -> Result<Vec<Block>, String> {
     if id != SOUNDS_LIKE {
-        return Err(format!("this plugin has no panel {id}"));
+        return Err(format!("This plugin has no panel {id}."));
     }
 
     let tracks = match target {
@@ -59,18 +59,18 @@ pub fn render<H: Host>(
     };
     let own_keys: Vec<String> = tracks.iter().map(|track| track.key.clone()).collect();
     let own_artists: HashSet<&str> = tracks.iter().map(|track| track.artist.as_str()).collect();
-    let sampled = sample(&own_keys);
+    let sampled = sample(&own_keys, Wait::Panel);
 
     let mut scores: Vec<Score> = Vec::new();
     for key in &sampled {
-        scores.extend(muse.score(key)?);
+        scores.extend(muse.score(key, Wait::Panel)?);
     }
     // Nothing to say about songs AudioMuse-AI has not analysed.
     if scores.is_empty() {
         return Ok(Vec::new());
     }
 
-    let hits = neighbours(muse, &sampled)?;
+    let hits = neighbours(muse, &sampled, Wait::Panel)?;
     let leave_out: HashSet<&str> = own_keys.iter().map(String::as_str).collect();
     let mut ranked = rank(&hits, &leave_out);
     ranked.truncate(LOOKED_UP);
