@@ -10,7 +10,8 @@ call, not tags or play counts.
 - **Find music by description…** (command palette): type "calm piano for
   reading" and the matching songs replace the queue.
 - **Play your sound** (command palette): songs that fit the listening
-  profile AudioMuse-AI holds for you.
+  profile AudioMuse-AI holds for you. Not behind a Jellyfin library, where
+  AudioMuse-AI asks for a user the plugin cannot name.
 - **Play sound-alikes** (a track's or selection's menu, an album's, an
   artist's): the songs that sound like those.
 - **Sounds like** (album and artist pages): the strongest genres and moods,

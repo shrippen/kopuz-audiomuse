@@ -55,7 +55,7 @@ pub enum Error {
     Rejected,
     Status(u16),
     Malformed,
-    /// 404: the instance is older than the call; for the text search, 400: switched off.
+    /// 404: the instance is older than the call; 400: switched off (text search) or not possible for this library (fingerprint).
     NotOffered(&'static str),
     /// 503 from the text search: the songs are not analysed for it yet.
     NotReady,
@@ -249,9 +249,9 @@ impl<'a, H: Host> AudioMuse<'a, H> {
         );
         let body = match body {
             Err(Error::Status(NOT_FOUND)) => return Err(Error::NotOffered("your sound")),
-            // Behind Jellyfin it asks for a user id the plugin does not have.
+            // 400: the library needs what the plugin cannot send, such as a Jellyfin user id.
             Err(Error::Status(BAD_REQUEST)) => {
-                return Err(Error::NotOffered("your sound for a Jellyfin library"));
+                return Err(Error::NotOffered("your sound for this library"));
             }
             answer => answer?,
         };
@@ -450,10 +450,10 @@ mod tests {
         assert_eq!(ask(200, "<html></html>"), Err(Error::Malformed));
         assert_eq!(ask(200, r#"{"results":[]}"#), Err(Error::Malformed));
         assert_eq!(ask(404, ""), Err(Error::NotOffered("your sound")));
-        // A Jellyfin library needs a user id, which the plugin cannot send.
+        // A Jellyfin library, for one, needs a user id the plugin cannot send.
         assert_eq!(
             ask(400, ""),
-            Err(Error::NotOffered("your sound for a Jellyfin library"))
+            Err(Error::NotOffered("your sound for this library"))
         );
     }
 
