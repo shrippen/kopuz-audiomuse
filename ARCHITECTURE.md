@@ -25,6 +25,7 @@ library songs before anything is queued or shown.
 | `src/host.rs` | Seam to kopuz: the few things the plugin needs from it (send a request, read library tracks, set the queue) as a trait, and the one implementation that calls kopuz. |
 | `src/testing.rs` | Tests only: a fake host that answers from tables and records what was sent and queued. |
 | `src/limits.rs` | Tests only: proves that every kopuz call stays within kopuz's time limits, across all features. |
+| `src/manifest.rs` | Tests only: proves that the action, panel and field names of the manifest are the names the code uses. |
 | `tests/fixtures/` | Answers of a real AudioMuse-AI server, the input of the tests. |
 | `scripts/` | Release helpers: the marketplace index entry, the changelog section of a tag. |
 | `tools/`, `RULES.md` | Synced copies from the rules repository; not edited here. |
