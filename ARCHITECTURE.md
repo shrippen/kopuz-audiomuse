@@ -21,7 +21,7 @@ library songs before anything is queued or shown.
 | `src/panel.rs` | Feature: the "Sounds like" panel of an album or artist, as blocks kopuz draws. |
 | `src/picks.rs` | Shared rule: from the server's song ids to library songs (sample a few songs, rank the neighbours, keep what the library has). |
 | `src/sound.rs` | Shared rule: a few songs' scores as words (strongest genres, moods that stand out). Pure, calls nothing. |
-| `src/audiomuse.rs` | Server driver: everything about AudioMuse-AI's HTTP (paths, JSON shapes, what a status means, how long each kind of call may wait, the error sentences). |
+| `src/audiomuse.rs` | Server driver: everything about AudioMuse-AI's HTTP (paths, JSON shapes, what a status means, how long each kind of call may wait, the sentence for each server failure). |
 | `src/host.rs` | Seam to kopuz: the few things the plugin needs from it (send a request, read library tracks, set the queue) as a trait, and the one implementation that calls kopuz. |
 | `src/testing.rs` | Tests only: a fake host that answers from tables and records what was sent and queued. |
 | `src/limits.rs` | Tests only: proves that every kopuz call stays within kopuz's time limits, across all features. |
@@ -32,19 +32,19 @@ library songs before anything is queued or shown.
 ## Layers
 
 ```
-                    kopuz
-                      │  open, validate, radio, run-action, render-panel
-                 src/lib.rs                     entry
-        ┌─────────────┼─────────────┐
-    radio.rs      actions.rs     panel.rs       features
-        └─────────────┼─────────────┘
-              picks.rs, sound.rs                shared rules
-               │                │
-        audiomuse.rs            │               server driver
-               │ requests       │ library, queue
-               └─── host.rs ────┘               seam to kopuz
-                      │
-              kopuz's host calls ──▶ network ──▶ AudioMuse-AI
+                     kopuz
+                       │  open, validate, radio, run-action, render-panel
+                  src/lib.rs                       entry
+         ┌─────────────┼─────────────┐
+     radio.rs      actions.rs     panel.rs         features
+         │             │             │
+         ├──▶ picks.rs, sound.rs ◀───┤             shared rules
+         │             │             │
+         └──▶ audiomuse.rs ◀─────────┘             server driver
+                       │ requests
+                    host.rs ◀── features, picks.rs: library; actions.rs: queue
+                       │                           seam to kopuz
+               kopuz's host calls ──▶ network ──▶ AudioMuse-AI
 ```
 
 Top calls bottom, never the other way.
@@ -74,7 +74,8 @@ Top calls bottom, never the other way.
 | A new action | `kopuz-plugin.toml` (action), `src/actions.rs` (id, function, dispatch), a row in `src/limits.rs`, `README.md` |
 | A new panel or panel block | `kopuz-plugin.toml` (panel), `src/panel.rs`, `src/limits.rs`, `README.md` |
 | A new call to AudioMuse-AI | `src/audiomuse.rs` (method, statuses, wait), a real answer in `tests/fixtures/` |
-| A status or error sentence changes | `src/audiomuse.rs` only |
+| What a server status means, or its sentence | `src/audiomuse.rs` only |
+| A sentence for a feature's own outcome (nothing found, not analysed) | that feature's file |
 | Something new needed from kopuz | `src/host.rs` (trait and real host), `src/testing.rs` (fake); a new permission also in `kopuz-plugin.toml` and `README.md` |
 | A new setting | `kopuz-plugin.toml` (field), `src/lib.rs` (key), `README.md` |
 | How songs are sampled or ranked | `src/picks.rs` |
