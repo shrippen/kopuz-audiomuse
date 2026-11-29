@@ -1,6 +1,6 @@
 id = "audiomuse"
 name = "AudioMuse-AI"
-version = "0.1.0"
+version = "0.1.1"
 api = "0.2"
 description = "Music by sound from your AudioMuse-AI server: radio, search by description, your sound and what albums and artists sound like."
 
