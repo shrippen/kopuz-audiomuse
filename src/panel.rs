@@ -69,7 +69,7 @@ pub fn render<H: Host>(
         return Ok(Vec::new());
     }
 
-    let ranked = sound_alikes(muse, &own_keys, PANEL_SAMPLES, Wait::Panel)?;
+    let ranked = sound_alikes(muse, &own_keys, &sampled, Wait::Panel)?;
     let alike = in_library(host, &ranked)?;
 
     let (tags, moods) = blurb(&scores);
