@@ -35,6 +35,6 @@ crate-type = ["cdylib"]
 workspace = true
 
 [dependencies]
-kopuz-plugin-sdk = { git = "https://github.com/Kopuz-org/kopuz", rev = "a3e7d779776ff70466e232f53d2cc72fe4c337df" }
+kopuz-plugin-sdk = { git = "https://github.com/Kopuz-org/kopuz", rev = "68c691eef11c607da3e51780ab013889ded38be0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
