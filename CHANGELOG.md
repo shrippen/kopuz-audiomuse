@@ -7,6 +7,8 @@
 - Add to the queue: music by description, your sound and sound-alikes can
   go to the end of the queue, so what plays goes on. The actions that
   replace the queue stay.
+- Play a sound path between two songs: select two songs and AudioMuse-AI
+  leads from the first to the second in small steps.
 
 ### Improved
 

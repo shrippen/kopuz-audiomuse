@@ -1,4 +1,4 @@
-//! The manifest's actions: music by description, your sound, sound-alikes.
+//! The manifest's actions: music by description, your sound, sound-alikes, a sound path.
 
 use kopuz_plugin_sdk::integration::ActionTarget;
 
@@ -12,11 +12,15 @@ pub const SOUND: &str = "sound";
 pub const SOUND_APPEND: &str = "sound-append";
 pub const ALIKES: &str = "alikes";
 pub const ALIKES_APPEND: &str = "alikes-append";
+pub const PATH: &str = "path";
 
 /// Songs a text search asks for.
 const DESCRIBE_LIMIT: usize = 50;
 /// Songs a listening-profile pick asks for.
 const FINGERPRINT_COUNT: usize = 50;
+/// Songs of a path, both ends among them; AudioMuse-AI's own default.
+const PATH_STEPS: usize = 25;
+const PICK_TWO: &str = "Select exactly two songs, the start and the end of the path.";
 
 fn songs(count: usize) -> String {
     match count {
@@ -25,10 +29,9 @@ fn songs(count: usize) -> String {
     }
 }
 
-/// Queues the library's songs among `ids` in their order and says so, `what` telling the
-/// songs apart ("that sound alike"). AudioMuse-AI's ids that the library lacks drop out;
-/// none at all is an error, not an empty queue.
-fn queue<H: Host>(host: &H, ids: &[String], mode: Queue, what: &str) -> Result<String, String> {
+/// The keys of the library's songs among `ids` in their order. AudioMuse-AI's ids that
+/// the library lacks drop out; none at all is an error, not an empty queue.
+fn known<H: Host>(host: &H, ids: &[String]) -> Result<Vec<String>, String> {
     let keys: Vec<String> = in_library(host, ids)?
         .into_iter()
         .map(|track| track.key)
@@ -36,6 +39,14 @@ fn queue<H: Host>(host: &H, ids: &[String], mode: Queue, what: &str) -> Result<S
     if keys.is_empty() {
         return Err("Nothing AudioMuse-AI found is in this library.".to_string());
     }
+
+    Ok(keys)
+}
+
+/// Queues the library's songs among `ids` and says so, `what` telling the songs apart
+/// ("that sound alike").
+fn queue<H: Host>(host: &H, ids: &[String], mode: Queue, what: &str) -> Result<String, String> {
+    let keys = known(host, ids)?;
 
     host.queue(&keys, mode)?;
     let count = songs(keys.len());
@@ -96,6 +107,33 @@ fn alikes<H: Host>(
     queue(host, &ids, mode, "that sound alike")
 }
 
+/// Songs that lead from the first of two selected songs to the second.
+fn path<H: Host>(host: &H, muse: &AudioMuse<H>, target: &ActionTarget) -> Result<String, String> {
+    // kopuz offers the action on any selection, as a manifest cannot ask for two songs.
+    let ActionTarget::Tracks(ends) = target else {
+        return Err(PICK_TWO.to_string());
+    };
+    let [from, to] = ends.as_slice() else {
+        return Err(PICK_TWO.to_string());
+    };
+
+    let ids = muse.path(from, to, PATH_STEPS)?;
+    let keys = known(host, &ids)?;
+
+    // With shuffle on, kopuz mixes what replaces the queue but keeps the order of what is
+    // added, and the order is the whole point of a path.
+    let (first, rest) = keys.split_at(1);
+    host.queue(first, Queue::Replace)?;
+    if !rest.is_empty() {
+        host.queue(rest, Queue::Append)?;
+    }
+
+    Ok(format!(
+        "Playing {} from one to the other.",
+        songs(keys.len())
+    ))
+}
+
 pub fn run<H: Host>(
     host: &H,
     muse: &AudioMuse<H>,
@@ -110,6 +148,7 @@ pub fn run<H: Host>(
         SOUND_APPEND => sound(host, muse, Queue::Append)?,
         ALIKES => alikes(host, muse, target, Queue::Replace)?,
         ALIKES_APPEND => alikes(host, muse, target, Queue::Append)?,
+        PATH => path(host, muse, target)?,
         _ => return Err(format!("This plugin has no action {id}.")),
     };
 
@@ -119,7 +158,7 @@ pub fn run<H: Host>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{CLAP_SEARCH, FINGERPRINT, Fake, SIMILAR_TRACKS, keys};
+    use crate::testing::{CLAP_SEARCH, FIND_PATH, FINGERPRINT, Fake, SIMILAR_TRACKS, keys};
 
     #[test]
     fn a_description_replaces_the_queue_with_what_the_library_has_in_the_servers_order() {
@@ -367,6 +406,36 @@ mod tests {
             assert_eq!(fake.queued(Queue::Append), [keys(&added)], "{id}");
             assert!(fake.queued(Queue::Replace).is_empty(), "{id}");
         }
+    }
+
+    #[test]
+    fn a_path_plays_from_the_first_selected_song_to_the_second() {
+        // The library lacks p2, a step on the way.
+        let fake = Fake::new(&["p1", "p3"]).route("/api/find_path", 200, FIND_PATH);
+        let ends = ActionTarget::Tracks(keys(&["p1", "p3"]));
+
+        let notice = run(&fake, &fake.muse(), PATH, &ends, None);
+
+        assert_eq!(
+            notice,
+            Ok(Some("Playing 2 songs from one to the other.".into()))
+        );
+        // One replacing call of both would let kopuz's shuffle mix the way.
+        assert_eq!(fake.queued(Queue::Replace), [keys(&["p1"])]);
+        assert_eq!(fake.queued(Queue::Append), [keys(&["p3"])]);
+    }
+
+    #[test]
+    fn a_path_needs_exactly_two_songs_and_asks_for_them() {
+        let fake = Fake::new(&["a", "b", "c"]);
+
+        for ends in [&["a"][..], &["a", "b", "c"]] {
+            let ends = ActionTarget::Tracks(keys(ends));
+            let notice = run(&fake, &fake.muse(), PATH, &ends, None);
+            assert_eq!(notice, Err(PICK_TWO.into()));
+        }
+
+        assert!(fake.sent().is_empty());
     }
 
     #[test]

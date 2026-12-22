@@ -1,7 +1,7 @@
 //! Tests only: the names in `kopuz-plugin.toml` are the names the code answers to.
 //! A name changed on one side only shows up as a failure here, not in a running kopuz.
 
-use crate::actions::{ALIKES, ALIKES_APPEND, DESCRIBE, DESCRIBE_APPEND, SOUND, SOUND_APPEND};
+use crate::actions::{ALIKES, ALIKES_APPEND, DESCRIBE, DESCRIBE_APPEND, PATH, SOUND, SOUND_APPEND};
 use crate::panel::SOUNDS_LIKE;
 use crate::{TOKEN, URL};
 
@@ -53,7 +53,8 @@ fn the_manifests_actions_are_the_ones_the_code_runs() {
             SOUND,
             SOUND_APPEND,
             ALIKES,
-            ALIKES_APPEND
+            ALIKES_APPEND,
+            PATH
         ]
     );
 }

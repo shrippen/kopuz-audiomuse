@@ -58,6 +58,11 @@ id = "alikes-append"
 label = "Add sound-alikes to the queue"
 places = ["track", "album", "artist"]
 
+[[integration.action]]
+id = "path"
+label = "Play a sound path between two songs"
+places = ["track"]
+
 [[integration.panel]]
 id = "sounds-like"
 title = "Sounds like"

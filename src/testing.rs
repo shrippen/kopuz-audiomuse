@@ -17,6 +17,8 @@ pub const SCORE: &str = include_str!("../tests/fixtures/score.json");
 pub const SCORE_MOODS: &str = include_str!("../tests/fixtures/score-moods.json");
 pub const SCORE_SPARSE: &str = include_str!("../tests/fixtures/score-sparse.json");
 pub const HEALTH: &str = include_str!("../tests/fixtures/health.json");
+// Not a real answer: written from what `app_path.py` of AudioMuse-AI 3.8.4 returns.
+pub const FIND_PATH: &str = include_str!("../tests/fixtures/find-path.json");
 
 pub fn keys(keys: &[&str]) -> Vec<String> {
     keys.iter().map(|key| key.to_string()).collect()

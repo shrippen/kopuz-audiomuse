@@ -17,7 +17,7 @@ library songs before anything is queued or shown.
 | `kopuz-plugin.toml` | The manifest: what kopuz shows and allows (settings fields, actions, panels, permissions). |
 | `src/lib.rs` | Entry. Reads the settings, builds the server driver, runs the setup check and hands each kopuz call to its feature. |
 | `src/radio.rs` | Feature: songs to play after the one that ended. |
-| `src/actions.rs` | Feature: the manifest's actions (music by description, your sound, sound-alikes); finds songs and queues them. |
+| `src/actions.rs` | Feature: the manifest's actions (music by description, your sound, sound-alikes, a sound path); finds songs and queues them. |
 | `src/panel.rs` | Feature: the "Sounds like" panel of an album or artist, as blocks kopuz draws. |
 | `src/picks.rs` | Shared rule: from the server's song ids to library songs (sample a few songs, rank the neighbours, keep what the library has). |
 | `src/blurb.rs` | Shared rule: a few songs' scores as words (strongest genres, moods that stand out). Pure, calls nothing. |
@@ -26,7 +26,7 @@ library songs before anything is queued or shown.
 | `src/testing.rs` | Tests only: a fake host that answers from tables and records what was sent and queued. |
 | `src/limits.rs` | Tests only: proves that every kopuz call stays within kopuz's time limits, across all features. |
 | `src/manifest.rs` | Tests only: proves that the action, panel and field names of the manifest are the names the code uses. |
-| `tests/fixtures/` | Answers of a real AudioMuse-AI server, the input of the tests. |
+| `tests/fixtures/` | Answers of a real AudioMuse-AI server, the input of the tests; `find-path.json` is written from the server's source instead. |
 | `scripts/` | Release helpers: the marketplace index entry, the changelog section of a tag. |
 | `tools/`, `RULES.md` | Synced copies from the rules repository; not edited here. |
 

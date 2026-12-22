@@ -65,6 +65,10 @@ pub enum Error {
     NotOffered(&'static str),
     /// 503 from the text search: the songs are not analysed for it yet.
     NotReady,
+    /// No path between two songs: 404 or an empty one, as for a song it has not analysed.
+    NoPath,
+    /// 400 for a path: both ids are one song to it, such as two copies of a recording.
+    SameSong,
     /// The text search ran out of time, as the first one may while the model loads.
     Loading,
 }
@@ -89,6 +93,12 @@ impl fmt::Display for Error {
             Error::NotReady => f.write_str(
                 "AudioMuse-AI has not analysed the library for this yet. Run its song analysis first.",
             ),
+            Error::NoPath => f.write_str(
+                "AudioMuse-AI found no path between these songs. It may not have analysed them yet.",
+            ),
+            Error::SameSong => {
+                f.write_str("AudioMuse-AI takes these two for the same song. Pick another one.")
+            }
             Error::Loading => {
                 f.write_str("AudioMuse-AI took too long to search. Try again in a minute.")
             }
@@ -118,6 +128,11 @@ struct Hit {
 #[derive(Deserialize)]
 struct Described {
     results: Vec<Hit>,
+}
+
+#[derive(Deserialize)]
+struct Path {
+    path: Vec<Hit>,
 }
 
 #[derive(Deserialize)]
@@ -266,6 +281,28 @@ impl<'a, H: Host> AudioMuse<'a, H> {
         Ok(found.into_iter().map(|hit| hit.item_id).collect())
     }
 
+    /// At most `steps` song ids that lead from one song to another in small changes of
+    /// sound, both ends among them.
+    pub fn path(&self, from: &str, to: &str, steps: usize) -> Result<Vec<String>, Error> {
+        let query = [
+            ("start_song_id", from.to_string()),
+            ("end_song_id", to.to_string()),
+            ("max_steps", steps.to_string()),
+        ];
+        let body = match self.get("/api/find_path", &query, SLOW_TIMEOUT) {
+            Err(Error::Status(NOT_FOUND)) => return Err(Error::NoPath),
+            Err(Error::Status(BAD_REQUEST)) => return Err(Error::SameSong),
+            answer => answer?,
+        };
+
+        let found: Path = read(&body)?;
+        if found.path.is_empty() {
+            return Err(Error::NoPath);
+        }
+
+        Ok(found.path.into_iter().map(|hit| hit.item_id).collect())
+    }
+
     /// The `count` songs closest in sound to one song with their distance (smaller is
     /// closer); none for a song it has not analysed.
     pub fn similar_tracks(
@@ -310,7 +347,8 @@ impl<'a, H: Host> AudioMuse<'a, H> {
 mod tests {
     use super::*;
     use crate::testing::{
-        CLAP_SEARCH, FINGERPRINT, Fake, HEALTH, SCORE, SCORE_SPARSE, SIMILAR_TRACKS, TOKEN,
+        CLAP_SEARCH, FIND_PATH, FINGERPRINT, Fake, HEALTH, SCORE, SCORE_SPARSE, SIMILAR_TRACKS,
+        TOKEN,
     };
 
     #[test]
@@ -341,6 +379,40 @@ mod tests {
             Ok(vec!["s9".into(), "s3".into()])
         );
         assert_eq!(fake.sent()[0].query, [("n".into(), "50".into())]);
+    }
+
+    #[test]
+    fn a_path_gives_its_ids_from_the_first_song_to_the_last() {
+        let fake = Fake::new(&[]).route("/api/find_path", 200, FIND_PATH);
+
+        assert_eq!(
+            fake.muse().path("p1", "p3", 25),
+            Ok(vec!["p1".into(), "p2".into(), "p3".into()])
+        );
+        assert_eq!(
+            fake.sent()[0].query,
+            [
+                ("start_song_id".into(), "p1".into()),
+                ("end_song_id".into(), "p3".into()),
+                ("max_steps".into(), "25".into())
+            ]
+        );
+    }
+
+    #[test]
+    fn a_path_the_server_does_not_have_says_why() {
+        let ask = |status: u16, body: &str| {
+            let fake = Fake::new(&[]).route("/api/find_path", status, body);
+            fake.muse().path("a", "b", 25)
+        };
+
+        assert_eq!(ask(404, "{}"), Err(Error::NoPath));
+        assert_eq!(
+            ask(200, r#"{"path":[],"total_distance":0.0}"#),
+            Err(Error::NoPath)
+        );
+        assert_eq!(ask(400, "{}"), Err(Error::SameSong));
+        assert_eq!(ask(500, "{}"), Err(Error::Status(500)));
     }
 
     #[test]
@@ -475,6 +547,8 @@ mod tests {
             Error::Malformed,
             Error::NotOffered("search by description"),
             Error::NotReady,
+            Error::NoPath,
+            Error::SameSong,
             Error::Loading,
         ];
         for error in errors {
