@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use kopuz_plugin_sdk::integration::{ActionTarget, PanelTarget};
 
+use crate::manifest::{ACTION_TABLE, values};
 use crate::testing::{CLAP_SEARCH, FINGERPRINT, Fake, SCORE, keys};
 use crate::{actions, panel, radio};
 
@@ -71,6 +72,12 @@ fn every_action_answers_within_the_call_limit() {
         (actions::ALIKES, ActionTarget::Album("al".into()), None),
         (actions::ALIKES, ActionTarget::Tracks(keys(&ALBUM)), None),
     ];
+
+    // An action the manifest gains must be timed here too.
+    for id in values(ACTION_TABLE, "id") {
+        assert!(runs.iter().any(|(run, ..)| *run == id), "{id} is not timed");
+    }
+
     for (id, target, input) in runs {
         let fake = server();
         let muse = fake.muse();
