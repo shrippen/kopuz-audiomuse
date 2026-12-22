@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::audiomuse::AudioMuse;
-use crate::host::{Failure, Host, Reply, Request, Track};
+use crate::host::{Failure, Host, Queue, Reply, Request, Track};
 
 const BASE: &str = "http://muse.test";
 pub const TOKEN: &str = "secret-token";
@@ -33,7 +33,7 @@ pub struct Fake {
     /// Which requests time out, counted from 1.
     late: Vec<usize>,
     sent: RefCell<Vec<Request>>,
-    played: RefCell<Vec<Vec<String>>>,
+    queued: RefCell<Vec<(Queue, Vec<String>)>>,
 }
 
 impl Fake {
@@ -53,7 +53,7 @@ impl Fake {
             slow: false,
             late: Vec::new(),
             sent: RefCell::default(),
-            played: RefCell::default(),
+            queued: RefCell::default(),
         }
     }
 
@@ -106,8 +106,14 @@ impl Fake {
         self.sent.borrow().clone()
     }
 
-    pub fn played(&self) -> Vec<Vec<String>> {
-        self.played.borrow().clone()
+    /// What was queued in this mode, a list of keys per call.
+    pub fn queued(&self, mode: Queue) -> Vec<Vec<String>> {
+        self.queued
+            .borrow()
+            .iter()
+            .filter(|(how, _)| *how == mode)
+            .map(|(_, keys)| keys.clone())
+            .collect()
     }
 }
 
@@ -149,8 +155,8 @@ impl Host for Fake {
         self.tracks(self.artists.get(artist_key).map_or(&[][..], Vec::as_slice))
     }
 
-    fn play(&self, keys: &[String]) -> Result<(), String> {
-        self.played.borrow_mut().push(keys.to_vec());
+    fn queue(&self, keys: &[String], mode: Queue) -> Result<(), String> {
+        self.queued.borrow_mut().push((mode, keys.to_vec()));
         Ok(())
     }
 }

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New
+
+- Add to the queue: music by description, your sound and sound-alikes can
+  go to the end of the queue, so what plays goes on. The actions that
+  replace the queue stay.
+
 ### Improved
 
 - The radio plays at most two songs of one artist each time it fills up and

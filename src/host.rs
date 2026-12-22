@@ -42,6 +42,15 @@ pub struct Track {
     pub artist: String,
 }
 
+/// What becomes of the queue when songs are found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Queue {
+    /// The songs become the queue and the first one plays.
+    Replace,
+    /// The songs go to the end of the queue; what plays goes on.
+    Append,
+}
+
 pub trait Host {
     fn send(&self, request: &Request) -> Result<Reply, Failure>;
 
@@ -50,8 +59,7 @@ pub trait Host {
     fn album_tracks(&self, album_id: &str) -> Result<Vec<Track>, String>;
     fn artist_tracks(&self, artist_key: &str) -> Result<Vec<Track>, String>;
 
-    /// Makes the tracks the queue and plays the first.
-    fn play(&self, keys: &[String]) -> Result<(), String>;
+    fn queue(&self, keys: &[String], mode: Queue) -> Result<(), String>;
 }
 
 /// The host the plugin runs under.
@@ -111,9 +119,13 @@ impl Host for Wasm {
         kopuz_plugin_sdk::integration::library::artist_tracks(artist_key).map(tracks)
     }
 
-    fn play(&self, keys: &[String]) -> Result<(), String> {
+    fn queue(&self, keys: &[String], mode: Queue) -> Result<(), String> {
         use kopuz_plugin_sdk::integration::playback::{QueueMode, queue};
 
-        queue(keys, QueueMode::Replace)
+        let mode = match mode {
+            Queue::Replace => QueueMode::Replace,
+            Queue::Append => QueueMode::Append,
+        };
+        queue(keys, mode)
     }
 }

@@ -1,7 +1,7 @@
 //! Tests only: the names in `kopuz-plugin.toml` are the names the code answers to.
 //! A name changed on one side only shows up as a failure here, not in a running kopuz.
 
-use crate::actions::{ALIKES, DESCRIBE, SOUND};
+use crate::actions::{ALIKES, ALIKES_APPEND, DESCRIBE, DESCRIBE_APPEND, SOUND, SOUND_APPEND};
 use crate::panel::SOUNDS_LIKE;
 use crate::{TOKEN, URL};
 
@@ -45,7 +45,17 @@ fn top_level(key: &str) -> Option<&'static str> {
 
 #[test]
 fn the_manifests_actions_are_the_ones_the_code_runs() {
-    assert_eq!(values(ACTION_TABLE, "id"), [DESCRIBE, SOUND, ALIKES]);
+    assert_eq!(
+        values(ACTION_TABLE, "id"),
+        [
+            DESCRIBE,
+            DESCRIBE_APPEND,
+            SOUND,
+            SOUND_APPEND,
+            ALIKES,
+            ALIKES_APPEND
+        ]
+    );
 }
 
 #[test]

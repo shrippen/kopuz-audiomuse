@@ -33,13 +33,29 @@ places = ["palette"]
 ask = "Describe the music, such as calm piano for reading"
 
 [[integration.action]]
+id = "describe-append"
+label = "Add music by description to the queue…"
+places = ["palette"]
+ask = "Describe the music, such as calm piano for reading"
+
+[[integration.action]]
 id = "sound"
 label = "Play your sound"
 places = ["palette"]
 
 [[integration.action]]
+id = "sound-append"
+label = "Add your sound to the queue"
+places = ["palette"]
+
+[[integration.action]]
 id = "alikes"
 label = "Play sound-alikes"
+places = ["track", "album", "artist"]
+
+[[integration.action]]
+id = "alikes-append"
+label = "Add sound-alikes to the queue"
 places = ["track", "album", "artist"]
 
 [[integration.panel]]

@@ -14,6 +14,8 @@ call, not tags or play counts.
   AudioMuse-AI asks for a user the plugin cannot name.
 - **Play sound-alikes** (a track's or selection's menu, an album's, an
   artist's): the songs that sound like those.
+- **Add … to the queue:** each of these three also comes as an action that
+  puts the songs at the end of the queue instead of replacing it.
 - **Sounds like** (album and artist pages): the strongest genres and moods,
   artists that sound alike, songs that sound alike, and a button to play
   them. Nothing shows for songs AudioMuse-AI has not analysed yet.

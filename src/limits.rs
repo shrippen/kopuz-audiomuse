@@ -68,9 +68,20 @@ fn every_action_answers_within_the_call_limit() {
             ActionTarget::None,
             Some("calm piano".to_string()),
         ),
+        (
+            actions::DESCRIBE_APPEND,
+            ActionTarget::None,
+            Some("calm piano".to_string()),
+        ),
         (actions::SOUND, ActionTarget::None, None),
+        (actions::SOUND_APPEND, ActionTarget::None, None),
         (actions::ALIKES, ActionTarget::Album("al".into()), None),
         (actions::ALIKES, ActionTarget::Tracks(keys(&ALBUM)), None),
+        (
+            actions::ALIKES_APPEND,
+            ActionTarget::Album("al".into()),
+            None,
+        ),
     ];
 
     // An action the manifest gains must be timed here too.
