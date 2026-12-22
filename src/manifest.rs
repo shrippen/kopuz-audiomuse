@@ -33,6 +33,16 @@ pub(crate) fn values(table: &str, key: &str) -> Vec<String> {
     found
 }
 
+/// The value of `key` above the manifest's first `[table]`.
+fn top_level(key: &str) -> Option<&'static str> {
+    MANIFEST
+        .lines()
+        .take_while(|line| !line.starts_with('['))
+        .filter_map(|line| line.split_once('='))
+        .find(|(name, _)| name.trim() == key)
+        .map(|(_, value)| value.trim().trim_matches('"'))
+}
+
 #[test]
 fn the_manifests_actions_are_the_ones_the_code_runs() {
     assert_eq!(values(ACTION_TABLE, "id"), [DESCRIBE, SOUND, ALIKES]);
@@ -46,4 +56,10 @@ fn the_manifests_panel_is_the_one_the_code_draws() {
 #[test]
 fn the_manifests_fields_are_the_settings_the_code_reads() {
     assert_eq!(values(FIELD_TABLE, "key"), [URL, TOKEN]);
+}
+
+// kopuz reads the manifest's version, Rust the one of `Cargo.toml`; a release raises both.
+#[test]
+fn the_manifest_and_the_crate_name_the_same_version() {
+    assert_eq!(top_level("version"), Some(env!("CARGO_PKG_VERSION")));
 }
