@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Note
+
+- Builds against kopuz's master of 2026-12-22. It loads in the same kopuz
+  versions as 0.1.1.
+
 ## 0.1.1 — 2026-11-29
 
 Loads again in current kopuz. 0.1.0 was built for kopuz's first plugin
