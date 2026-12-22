@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Improved
+
+- The radio plays at most two songs of one artist each time it fills up and
+  takes the next closest songs instead.
+
 ### Fixed
 
 - "Sounds like" shows what AudioMuse-AI answered in time. One slow answer

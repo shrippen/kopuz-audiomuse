@@ -6,7 +6,7 @@ analysis server beside a Navidrome library. What sounds like what is its
 call, not tags or play counts.
 
 - **Radio:** when the queue runs out, songs that sound like the one that
-  just ended play next.
+  just ended play next, at most two of one artist per refill.
 - **Find music by description…** (command palette): type "calm piano for
   reading" and the matching songs replace the queue.
 - **Play your sound** (command palette): songs that fit the listening
