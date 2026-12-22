@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use kopuz_plugin_sdk::integration::{ActionTarget, PanelTarget};
 
-use crate::testing::{CLAP_SEARCH, FINGERPRINT, Fake, SCORE, keys};
+use crate::manifest::{ACTION_TABLE, values};
+use crate::testing::{CLAP_SEARCH, FIND_PATH, FINGERPRINT, Fake, SCORE, keys};
 use crate::{actions, panel, radio};
 
 /// `CALL_LIMIT`: the host's request timeout (30 s) and 10 s more.
@@ -24,12 +25,13 @@ fn waited(fake: &Fake) -> Duration {
 
 fn server() -> Fake {
     let mut library: Vec<&str> = ALBUM.to_vec();
-    library.extend(["a1", "b2", "c3", "s3", "s9", "x1"]);
+    library.extend(["a1", "b2", "c3", "s3", "s9", "x1", "p1"]);
     Fake::new(&library)
         .album("al", &ALBUM)
         .route("/api/similar_tracks", 200, SIMILAR)
         .route("/external/get_score", 200, SCORE)
         .route("/api/clap/search", 200, CLAP_SEARCH)
+        .route("/api/find_path", 200, FIND_PATH)
         .route("/api/sonic_fingerprint/generate", 200, FINGERPRINT)
 }
 
@@ -67,10 +69,32 @@ fn every_action_answers_within_the_call_limit() {
             ActionTarget::None,
             Some("calm piano".to_string()),
         ),
+        (
+            actions::DESCRIBE_APPEND,
+            ActionTarget::None,
+            Some("calm piano".to_string()),
+        ),
         (actions::SOUND, ActionTarget::None, None),
+        (actions::SOUND_APPEND, ActionTarget::None, None),
         (actions::ALIKES, ActionTarget::Album("al".into()), None),
         (actions::ALIKES, ActionTarget::Tracks(keys(&ALBUM)), None),
+        (
+            actions::ALIKES_APPEND,
+            ActionTarget::Album("al".into()),
+            None,
+        ),
+        (
+            actions::PATH,
+            ActionTarget::Tracks(keys(&["t1", "t2"])),
+            None,
+        ),
     ];
+
+    // An action the manifest gains must be timed here too.
+    for id in values(ACTION_TABLE, "id") {
+        assert!(runs.iter().any(|(run, ..)| *run == id), "{id} is not timed");
+    }
+
     for (id, target, input) in runs {
         let fake = server();
         let muse = fake.muse();

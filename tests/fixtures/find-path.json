@@ -1,0 +1,5 @@
+{"path":[
+ {"item_id":"p1","title":"One","author":"Ada","album":"X","album_artist":"Ada","tempo":125.0,"key":"D#","scale":"minor","mood_vector":"metal:0.6,rock:0.4","energy":0.2,"other_features":"danceable:0.59,sad:0.56","year":1999,"rating":null,"file_path":null,"embedding_vector":[0.1,-0.2],"top_genre":"metal"},
+ {"item_id":"p2","title":"Two","author":"Bo","album":"Unknown","album_artist":"Unknown","tempo":118.5,"key":null,"scale":null,"mood_vector":"rock:0.5","energy":0.1,"other_features":null,"year":null,"rating":null,"file_path":null,"embedding_vector":[],"top_genre":"rock"},
+ {"item_id":"p3","title":"Three","author":"Cy","album":"Y","album_artist":"Cy","tempo":90.0,"key":"A","scale":"major","mood_vector":"jazz:0.7","energy":0.05,"other_features":"relaxed:0.8","year":2004,"rating":4,"file_path":null,"embedding_vector":[0.3,0.0],"top_genre":"jazz"}],
+ "total_distance":0.42}

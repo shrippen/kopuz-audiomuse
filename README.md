@@ -6,7 +6,7 @@ analysis server beside a Navidrome library. What sounds like what is its
 call, not tags or play counts.
 
 - **Radio:** when the queue runs out, songs that sound like the one that
-  just ended play next.
+  just ended play next, at most two of one artist per refill.
 - **Find music by description…** (command palette): type "calm piano for
   reading" and the matching songs replace the queue.
 - **Play your sound** (command palette): songs that fit the listening
@@ -14,6 +14,12 @@ call, not tags or play counts.
   AudioMuse-AI asks for a user the plugin cannot name.
 - **Play sound-alikes** (a track's or selection's menu, an album's, an
   artist's): the songs that sound like those.
+- **Add … to the queue:** each of these three also comes as an action that
+  puts the songs at the end of the queue instead of replacing it.
+- **Play a sound path between two songs** (the menu of two selected songs):
+  up to 25 songs that lead from one to the other in small steps of sound. In
+  the library it starts at the song you selected first, everywhere else at the
+  upper one.
 - **Sounds like** (album and artist pages): the strongest genres and moods,
   artists that sound alike, songs that sound alike, and a button to play
   them. Nothing shows for songs AudioMuse-AI has not analysed yet.

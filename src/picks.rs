@@ -51,18 +51,37 @@ pub fn in_library<H: Host>(host: &H, ids: &[String]) -> Result<Vec<Track>, Strin
     host.tracks(ids)
 }
 
+/// What the answers hold together. One that took too long is left out, so a single
+/// slow request does not cost the others; it is an error when nothing else came.
+pub fn gather<T, A: IntoIterator<Item = T>>(
+    answers: impl IntoIterator<Item = Result<A, Error>>,
+) -> Result<Vec<T>, Error> {
+    let mut found = Vec::new();
+    let mut late = false;
+    for answer in answers {
+        match answer {
+            Err(Error::TimedOut) => late = true,
+            answer => found.extend(answer?),
+        }
+    }
+    if found.is_empty() && late {
+        return Err(Error::TimedOut);
+    }
+
+    Ok(found)
+}
+
 /// What AudioMuse-AI hears as close to each of `seeds`: (id, distance).
 fn neighbours<H: Host>(
     muse: &AudioMuse<H>,
     seeds: &[String],
     wait: Wait,
 ) -> Result<Vec<(String, f32)>, Error> {
-    let mut found = Vec::new();
-    for seed in seeds {
-        found.extend(muse.similar_tracks(seed, SIMILAR_PER_TRACK, wait)?);
-    }
-
-    Ok(found)
+    gather(
+        seeds
+            .iter()
+            .map(|seed| muse.similar_tracks(seed, SIMILAR_PER_TRACK, wait)),
+    )
 }
 
 /// The ids that sound most like the songs `seeds`, picked from `own`, closest
@@ -136,5 +155,20 @@ mod tests {
         // Songs of its own not asked about are left out too.
         let asked_one = sound_alikes(&muse, &keys(&["a1", "t1"]), &keys(&["a1"]), Wait::Action);
         assert_eq!(asked_one, Ok(keys(&["t2"])));
+    }
+
+    #[test]
+    fn an_answer_that_takes_too_long_is_left_out_unless_nothing_else_came() {
+        let late = || Err(Error::TimedOut);
+
+        assert_eq!(gather([Ok(vec![1]), late(), Ok(vec![2])]), Ok(vec![1, 2]));
+        // Nothing known for one song and no word on the other is not "nothing known".
+        assert_eq!(gather([Ok(Vec::<u8>::new()), late()]), late());
+        assert_eq!(gather([Ok(Vec::<u8>::new())]), Ok(Vec::new()));
+        // Any other failure is told, whatever else came.
+        assert_eq!(
+            gather([Ok(vec![1]), Err(Error::Rejected)]),
+            Err(Error::Rejected)
+        );
     }
 }

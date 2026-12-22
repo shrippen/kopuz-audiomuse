@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Add to the queue: music by description, your sound and sound-alikes can
+  go to the end of the queue, so what plays goes on. The actions that
+  replace the queue stay.
+- Play a sound path between two songs: select two songs and AudioMuse-AI
+  leads from the first to the second in small steps.
+
+### Improved
+
+- The radio plays at most two songs of one artist each time it fills up and
+  takes the next closest songs instead.
+
+### Fixed
+
+- "Sounds like" shows what AudioMuse-AI answered in time. One slow answer
+  used to hide the whole panel. Play sound-alikes goes on the same way.
+
+### Note
+
+- Builds against kopuz's master of 2026-12-22. It loads in the same kopuz
+  versions as 0.1.1.
+
 ## 0.1.1 — 2026-11-29
 
 Loads again in current kopuz. 0.1.0 was built for kopuz's first plugin

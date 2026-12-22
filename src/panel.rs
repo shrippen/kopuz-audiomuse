@@ -5,10 +5,10 @@ use std::collections::HashSet;
 use kopuz_plugin_sdk::integration::{Block, PanelAction, PanelTarget};
 
 use crate::actions::ALIKES;
-use crate::audiomuse::{AudioMuse, PANEL_SAMPLES, Score, Wait};
+use crate::audiomuse::{AudioMuse, Error, PANEL_SAMPLES, Score, Wait};
 use crate::blurb::blurb;
 use crate::host::{Host, Track};
-use crate::picks::{in_library, sample, sound_alikes};
+use crate::picks::{gather, in_library, sample, sound_alikes};
 
 pub const SOUNDS_LIKE: &str = "sounds-like";
 
@@ -60,16 +60,17 @@ pub fn render<H: Host>(
     let own_artists: HashSet<&str> = tracks.iter().map(|track| track.artist.as_str()).collect();
     let sampled = sample(&own_keys, PANEL_SAMPLES);
 
-    let mut scores: Vec<Score> = Vec::new();
-    for key in &sampled {
-        scores.extend(muse.score(key, Wait::Panel)?);
-    }
+    let scores: Vec<Score> = gather(sampled.iter().map(|key| muse.score(key, Wait::Panel)))?;
     // Nothing to say about songs AudioMuse-AI has not analysed.
     if scores.is_empty() {
         return Ok(Vec::new());
     }
 
-    let ranked = sound_alikes(muse, &own_keys, &sampled, Wait::Panel)?;
+    // The genres and moods are worth showing without the sound-alikes.
+    let ranked = match sound_alikes(muse, &own_keys, &sampled, Wait::Panel) {
+        Err(Error::TimedOut) => Vec::new(),
+        answer => answer?,
+    };
     let alike = in_library(host, &ranked)?;
 
     let (tags, moods) = blurb(&scores);
@@ -186,6 +187,46 @@ mod tests {
 
         assert_eq!(blocks.len(), 2);
         assert!(blocks.iter().all(|block| matches!(block, Block::Text(_))));
+    }
+
+    /// The requests of a panel for two songs, in order: a score each, then a
+    /// neighbour search each.
+    const SECOND_SCORE: usize = 2;
+    const FIRST_SEARCH: usize = 3;
+    const SECOND_SEARCH: usize = 4;
+
+    fn drawn(fake: &Fake) -> Result<Vec<Block>, String> {
+        let album = PanelTarget::Album("album".into());
+        render(fake, &fake.muse(), SOUNDS_LIKE, album)
+    }
+
+    #[test]
+    fn one_answer_that_takes_too_long_costs_only_itself() {
+        let whole = drawn(&known());
+
+        assert_eq!(drawn(&known().late(&[SECOND_SCORE])), whole);
+        assert_eq!(drawn(&known().late(&[SECOND_SEARCH])), whole);
+    }
+
+    #[test]
+    fn searches_that_all_take_too_long_leave_the_genres_and_moods() {
+        let blocks = drawn(&known().late(&[FIRST_SEARCH, SECOND_SEARCH]));
+
+        assert_eq!(
+            blocks,
+            Ok(vec![
+                Block::Text("Genres: metal, rock".into()),
+                Block::Text("Mood: aggressive".into()),
+            ])
+        );
+    }
+
+    #[test]
+    fn a_server_too_slow_for_every_score_is_an_error() {
+        assert_eq!(
+            drawn(&known().slow()),
+            Err("AudioMuse-AI took too long to answer.".into())
+        );
     }
 
     #[test]

@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use crate::audiomuse::AudioMuse;
-use crate::host::{Failure, Host, Reply, Request, Track};
+use crate::host::{Failure, Host, Queue, Reply, Request, Track};
 
 const BASE: &str = "http://muse.test";
 pub const TOKEN: &str = "secret-token";
@@ -17,6 +17,8 @@ pub const SCORE: &str = include_str!("../tests/fixtures/score.json");
 pub const SCORE_MOODS: &str = include_str!("../tests/fixtures/score-moods.json");
 pub const SCORE_SPARSE: &str = include_str!("../tests/fixtures/score-sparse.json");
 pub const HEALTH: &str = include_str!("../tests/fixtures/health.json");
+// Not a real answer: written from what `app_path.py` of AudioMuse-AI 3.8.4 returns.
+pub const FIND_PATH: &str = include_str!("../tests/fixtures/find-path.json");
 
 pub fn keys(keys: &[&str]) -> Vec<String> {
     keys.iter().map(|key| key.to_string()).collect()
@@ -30,8 +32,10 @@ pub struct Fake {
     artists: HashMap<String, Vec<String>>,
     down: bool,
     slow: bool,
+    /// Which requests time out, counted from 1.
+    late: Vec<usize>,
     sent: RefCell<Vec<Request>>,
-    played: RefCell<Vec<Vec<String>>>,
+    queued: RefCell<Vec<(Queue, Vec<String>)>>,
 }
 
 impl Fake {
@@ -49,8 +53,9 @@ impl Fake {
             artists: HashMap::new(),
             down: false,
             slow: false,
+            late: Vec::new(),
             sent: RefCell::default(),
-            played: RefCell::default(),
+            queued: RefCell::default(),
         }
     }
 
@@ -93,12 +98,24 @@ impl Fake {
         AudioMuse::new(self, BASE, TOKEN).expect("a valid address")
     }
 
+    /// The requests with these numbers time out, counted from 1.
+    pub fn late(mut self, requests: &[usize]) -> Self {
+        self.late = requests.to_vec();
+        self
+    }
+
     pub fn sent(&self) -> Vec<Request> {
         self.sent.borrow().clone()
     }
 
-    pub fn played(&self) -> Vec<Vec<String>> {
-        self.played.borrow().clone()
+    /// What was queued in this mode, a list of keys per call.
+    pub fn queued(&self, mode: Queue) -> Vec<Vec<String>> {
+        self.queued
+            .borrow()
+            .iter()
+            .filter(|(how, _)| *how == mode)
+            .map(|(_, keys)| keys.clone())
+            .collect()
     }
 }
 
@@ -108,7 +125,7 @@ impl Host for Fake {
         if self.down {
             return Err(Failure::Unreachable);
         }
-        if self.slow {
+        if self.slow || self.late.contains(&self.sent.borrow().len()) {
             return Err(Failure::TimedOut);
         }
 
@@ -140,8 +157,8 @@ impl Host for Fake {
         self.tracks(self.artists.get(artist_key).map_or(&[][..], Vec::as_slice))
     }
 
-    fn play(&self, keys: &[String]) -> Result<(), String> {
-        self.played.borrow_mut().push(keys.to_vec());
+    fn queue(&self, keys: &[String], mode: Queue) -> Result<(), String> {
+        self.queued.borrow_mut().push((mode, keys.to_vec()));
         Ok(())
     }
 }
