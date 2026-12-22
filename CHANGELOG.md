@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- "Sounds like" shows what AudioMuse-AI answered in time. One slow answer
+  used to hide the whole panel. Play sound-alikes goes on the same way.
+
 ### Note
 
 - Builds against kopuz's master of 2026-12-22. It loads in the same kopuz

@@ -30,6 +30,8 @@ pub struct Fake {
     artists: HashMap<String, Vec<String>>,
     down: bool,
     slow: bool,
+    /// Which requests time out, counted from 1.
+    late: Vec<usize>,
     sent: RefCell<Vec<Request>>,
     played: RefCell<Vec<Vec<String>>>,
 }
@@ -49,6 +51,7 @@ impl Fake {
             artists: HashMap::new(),
             down: false,
             slow: false,
+            late: Vec::new(),
             sent: RefCell::default(),
             played: RefCell::default(),
         }
@@ -93,6 +96,12 @@ impl Fake {
         AudioMuse::new(self, BASE, TOKEN).expect("a valid address")
     }
 
+    /// The requests with these numbers time out, counted from 1.
+    pub fn late(mut self, requests: &[usize]) -> Self {
+        self.late = requests.to_vec();
+        self
+    }
+
     pub fn sent(&self) -> Vec<Request> {
         self.sent.borrow().clone()
     }
@@ -108,7 +117,7 @@ impl Host for Fake {
         if self.down {
             return Err(Failure::Unreachable);
         }
-        if self.slow {
+        if self.slow || self.late.contains(&self.sent.borrow().len()) {
             return Err(Failure::TimedOut);
         }
 
