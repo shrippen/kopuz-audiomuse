@@ -57,7 +57,8 @@ cargo build --release --target wasm32-wasip2
 ```
 
 `src/audiomuse.rs` is the server's HTTP and JSON; `src/host.rs` is what the
-plugin takes from kopuz, behind a trait so the tests run against a fake.
+plugin takes from kopuz, behind a trait so the tests run against a fake. More
+in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 To build against a kopuz checkout that is not released yet, point the SDK at
 it in `.cargo/config.toml` (not committed):
@@ -69,4 +70,4 @@ kopuz-plugin-sdk = { path = "../kopuz/daemon/plugins/sdk" }
 
 ## License
 
-EUPL-1.2, like kopuz.
+[EUPL-1.2](LICENSE), like kopuz.
